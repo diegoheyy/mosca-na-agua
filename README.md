@@ -18,6 +18,6 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | F | caixa de moscas |
 | Esc | pausa |
 
-No celular aparecem um manche e botões.
+No celular, jogue deitado: polegar esquerdo anda (o manche nasce onde você tocar) e o direito arremessa, puxa e recolhe.
 
 Feito com [Three.js](https://threejs.org) (licença MIT), incluído em `lib/`.
