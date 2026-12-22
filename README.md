@@ -1,0 +1,23 @@
+# Mosca n'Água
+
+Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: quatro lagos, duas praias, 23 peixes e 11 moscas.
+
+**Jogar:** https://diegoheyy.github.io/mosca-na-agua/
+
+Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `index.html`.
+
+## Controles
+
+| Tecla | Ação |
+|---|---|
+| Segurar o clique | leva a linha atrás; solte quando ela esticar |
+| W A S D | andar; na briga, A e D inclinam a vara |
+| Espaço | puxar a linha, recolher na briga, dupla tração no arremesso |
+| R | roll cast |
+| Q / E | corrigir a linha na água |
+| F | caixa de moscas |
+| Esc | pausa |
+
+No celular aparecem um manche e botões.
+
+Feito com [Three.js](https://threejs.org) (licença MIT), incluído em `lib/`.

@@ -1,0 +1,133 @@
+/* Pescador, vara e linha de fly. Local: +z é a frente, -x é a mão direita. */
+const COR_LINHA = '#dcff3c';
+
+class Pescador {
+  constructor(mundo, traje) {
+    this.m = mundo; this.p = V3(mundo.inicio.x, 0, mundo.inicio.z); this.yaw = Math.PI; this.passo = 0; this.vel = 0; this.inclina = 0; this.giroT = 0;
+    this.teta = .9; this.tetaV = 0; this.tetaAlvo = .9; this.rigidez = 90; this.lado = 0; this.ladoAlvo = 0; this.flex = V3(); this.flexV = V3(); this.flexAlvo = V3(); this.puxao = 0; this.tracao = 0; this.foto = 0;
+    this.lixo = []; this.g = new THREE.Group(); mundo.cena.add(this.g); this.monta(traje); this.montaVara();
+  }
+  mat(c, r = .8, m = 0) { const k = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); this.lixo.push(k); return k; }
+  peca(pai, g, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) { const k = new THREE.Mesh(g, m); k.position.set(x, y, z); k.scale.set(sx, sy, sz); k.rotation.set(rx, ry, rz); k.castShadow = true; k.receiveShadow = true; pai.add(k); this.lixo.push(g); return k; }
+  monta(tr) {
+    const g = this.g, c = { camisa: '#e8644a', colete: '#c8b48a', wader: '#6f7a5c', bota: '#4a3b30', pele: '#d99a6f', chapeu: '#b59a68', fita: '#2f4a3c', cabelo: '#4a2f20', lenco: '#f2c230', ...tr };
+    const camisa = this.mat(c.camisa), colete = this.mat(c.colete, .9), wader = this.mat(c.wader, .7), bota = this.mat(c.bota), pele = this.mat(c.pele, .65), chap = this.mat(c.chapeu, .95), fita = this.mat(c.fita), cab = this.mat(c.cabelo), lenco = this.mat(c.lenco), escuro = this.mat('#17191c', .18, .3), couro = this.mat('#7a4f30'), metal = this.mat('#c9ced2', .3, .85);
+    chap.side = colete.side = THREE.DoubleSide;
+    const esf = () => new THREE.SphereGeometry(1, 20, 14), torno = (pts, a0, a1) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 28, a0, a1), cx = (x, y, z) => { const b = new THREE.BoxGeometry(x, y, z, 2, 2, 2), P = b.attributes.position, v = V3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = v.clone().normalize().multiplyScalar(Math.min(x, y, z) * .12); P.setXYZ(i, v.x * .94 + n.x, v.y * .94 + n.y, v.z * .94 + n.z); } b.computeVertexNormals(); return b; };
+    const T = this.tronco = new THREE.Group(); T.position.y = .94; g.add(T);
+    // wader até o peito, camisa, colete
+    this.peca(T, torno([[0, -.17], [.09, -.165], [.16, -.12], [.192, -.04], [.184, .1], [.185, .24], [.198, .34], [.19, .355]]), wader, 0, 0, 0, 1, 1, .74);
+    this.peca(T, torno([[.18, .3], [.2, .4], [.198, .48], [.165, .55], [.09, .6], [.065, .635]]), camisa, 0, 0, 0, 1, 1, .72);
+    this.peca(T, torno([[.196, .16], [.212, .28], [.222, .4], [.214, .5], [.17, .57], [.1, .605]], .42, TAU - .84), colete, 0, 0, 0, 1, 1, .78);
+    this.peca(T, torno([[.188, .0], [.194, .015], [.194, .045], [.188, .06]]), couro, 0, 0, 0, 1, 1, .76);
+    for (const s of [-1, 1]) { this.peca(T, cx(.1, .1, .045), colete, s * .115, .24, .155, 1, 1, 1, 0, s * .35); this.peca(T, cx(.085, .075, .04), colete, s * .11, .4, .158, 1, 1, 1, -.05, s * .35); this.peca(T, cx(.03, .3, .012), wader, s * .055, .43, .147, 1, 1, 1, -.12); this.peca(T, esf(), camisa, s * .2, .5, 0, .078, .085, .08); }
+    this.peca(T, cx(.05, .05, .02), this.mat('#f4efe2'), .11, .45, .183, 1, 1, 1, 0, .35); this.peca(T, new THREE.CylinderGeometry(.006, .006, .07, 5), metal, -.12, .32, .19);
+    // puçá nas costas
+    const pu = new THREE.Group(); pu.position.set(.02, .3, -.2); pu.rotation.set(.12, 0, .3); T.add(pu); this.peca(pu, new THREE.TorusGeometry(.15, .013, 7, 24), couro, 0, .02, 0, .85, 1.15, 1); this.peca(pu, new THREE.CylinderGeometry(.014, .018, .22, 7), couro, 0, .29, 0);
+    { const n = new THREE.SphereGeometry(.13, 12, 7, 0, TAU, Math.PI / 2, Math.PI / 2), m = new THREE.MeshBasicMaterial({ color: '#e8efe6', wireframe: true, transparent: true, opacity: .55 }); this.lixo.push(m); const k = this.peca(pu, n, m, 0, .02, 0, .85, 1.1, 1, Math.PI / 2); k.castShadow = false; }
+    // cabeça
+    const K = this.cabeca = new THREE.Group(); K.position.set(0, .73, .01); T.add(K);
+    this.peca(T, new THREE.CylinderGeometry(.055, .065, .12, 10), pele, 0, .63, 0); this.peca(T, new THREE.TorusGeometry(.07, .032, 8, 18), lenco, 0, .615, .008, 1, 1, 1.1, Math.PI / 2 + .12);
+    this.peca(K, esf(), pele, 0, .02, 0, .112, .135, .122); this.peca(K, esf(), pele, 0, -.045, .025, .083, .07, .085); this.peca(K, esf(), pele, 0, 0, .122, .018, .024, .024); for (const s of [-1, 1]) this.peca(K, esf(), pele, s * .11, .01, 0, .018, .032, .024);
+    this.peca(K, esf(), cab, 0, .025, -.028, .119, .13, .112); if (c.barba) { this.peca(K, esf(), cab, 0, -.075, .045, .076, .052, .068); this.peca(K, esf(), cab, 0, -.03, .112, .04, .012, .018); } else { this.peca(K, esf(), cab, 0, -.08, -.1, .05, .12, .045); this.peca(K, esf(), this.mat('#a84f44'), 0, -.047, .107, .024, .007, .01); }
+    for (const s of [-1, 1]) { this.peca(K, esf(), escuro, s * .043, .03, .1, .036, .026, .02, 0, s * .3); this.peca(K, new THREE.CylinderGeometry(.005, .005, .11, 4), escuro, s * .1, .034, .05, 1, 1, 1, Math.PI / 2, 0, s * -.1); } this.peca(K, new THREE.CylinderGeometry(.005, .005, .05, 4), escuro, 0, .036, .118, 1, 1, 1, 0, 0, Math.PI / 2);
+    const ab = this.peca(K, torno([[.122, 0], [.17, -.004], [.225, -.022], [.245, -.018], [.225, -.012], [.17, .006], [.122, .012]]), chap, 0, .078, 0, 1, 1, 1.05, -.06);
+    { const P = ab.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z); P.setY(i, P.getY(i) + (Math.abs(x) / r) ** 3 * (r - .12) * .42); } ab.geometry.computeVertexNormals(); }
+    this.peca(K, torno([[.124, 0], [.12, .06], [.106, .1], [.07, .118], [.03, .106], [0, .102]]), chap, 0, .078, 0, 1, 1, 1.05, -.06); this.peca(K, torno([[.1265, .004], [.125, .03]]), fita, 0, .078, 0, 1, 1, 1.05, -.06);
+    for (const [a, cr] of [[.6, '#ff6a4a'], [1.1, '#dcff3c'], [-.8, '#ffffff']]) this.peca(K, esf(), this.mat(cr), Math.sin(a) * .128, .098, Math.cos(a) * .134, .012, .009, .012);
+    // membros: cada osso é um cilindro entre duas juntas
+    const osso = (r1, r2, m) => this.peca(g, new THREE.CylinderGeometry(r2, r1, 1, 12), m), junta = (r, m) => this.peca(g, esf(), m, 0, 0, 0, r);
+    this.br = [-1, 1].map(s => ({ s, a: osso(.062, .05, camisa), b: osso(.05, .042, camisa), j: junta(.052, camisa), p: osso(.041, .036, camisa), m: junta(.046, pele), q: V3() }));
+    this.pe = [-1, 1].map(s => ({ s, a: osso(.106, .08, wader), b: osso(.078, .066, wader), j: junta(.079, wader), f: this.peca(g, esf(), bota, 0, 0, 0, .066, .052, .125), c: osso(.066, .07, bota), q: V3() }));
+  }
+  static poe(o, a, b) { const d = b.clone().sub(a), l = d.length() || .001; o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V3(0, 1, 0), d.multiplyScalar(1 / l)); o.scale.y = l; }
+  static joelho(a, b, l1, l2, para) { const d = b.clone().sub(a), l = Math.min(d.length(), (l1 + l2) * .999); d.normalize(); const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = para.clone().addScaledVector(d, -para.dot(d)).normalize(); return a.clone().addScaledVector(d, x).addScaledVector(n, h); }
+  montaVara() {
+    const G = this.vara = new THREE.Group(); this.m.cena.add(G); const cort = this.mat('#c99a66', .9), metal = this.mat('#d5dade', .22, .9), verde = this.mat('#1f6b57', .3, .55);
+    this.punho = new THREE.Group(); G.add(this.punho); this.peca(this.punho, new THREE.CylinderGeometry(.013, .016, .3, 10), cort, 0, .02, 0); this.peca(this.punho, new THREE.CylinderGeometry(.013, .013, .1, 10), metal, 0, -.17, 0);
+    const ca = this.carretilha = new THREE.Group(); ca.position.set(0, -.17, .062); this.punho.add(ca); this.peca(ca, new THREE.CylinderGeometry(.05, .05, .034, 24), verde, 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2); this.peca(ca, new THREE.CylinderGeometry(.043, .043, .036, 24), this.mat(COR_LINHA, .7), 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2); this.peca(ca, new THREE.TorusGeometry(.05, .004, 6, 26), metal, .018, 0, 0, 1, 1, 1, 0, Math.PI / 2); this.peca(ca, new THREE.CylinderGeometry(.006, .006, .03, 6), metal, -.03, .03, 0, 1, 1, 1, 0, 0, Math.PI / 2); this.peca(ca, new THREE.CylinderGeometry(.007, .007, .04, 5), metal, 0, .04, -.02);
+    this.nV = 16; const R = 7, g = new THREE.BufferGeometry(), idx = []; for (let i = 0; i < this.nV; i++) for (let j = 0; j < R; j++) { const a = i * R + j, b = i * R + (j + 1) % R; idx.push(a, a + R, b, b, a + R, b + R); } g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((this.nV + 1) * R * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((this.nV + 1) * R * 3), 3)); this.lixo.push(g);
+    this.tubo = new THREE.Mesh(g, this.mat('#3d7a52', .28, .4)); this.tubo.castShadow = true; this.tubo.frustumCulled = false; G.add(this.tubo); this.pv = Array.from({ length: this.nV + 1 }, () => V3()); this.ponta = V3(); this.mao = V3(); this.maoE = V3();
+  }
+  frente() { return V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+  atualiza(dt, cam) {
+    const m = this.m, g = this.g, chao = m.alt(this.p.x, this.p.z); this.p.y = mix(this.p.y, chao, Math.min(1, dt * 12)); g.position.copy(this.p); g.rotation.y = this.yaw; g.updateMatrixWorld();
+    const and = Math.min(1, this.vel / 1.4), t = this.passo += dt * this.vel * 2.5, resp = Math.sin(performance.now() * .0018) * .006;
+    // mola da vara
+    const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { this.tetaV += ((this.tetaAlvo - this.teta) * this.rigidez - this.tetaV * 2 * Math.sqrt(this.rigidez) * .86) * h; this.teta += this.tetaV * h; const e = this.flexAlvo.clone(); this.flexV.addScaledVector(e.sub(this.flex), 210 * h).multiplyScalar(Math.exp(-11 * h)); this.flex.addScaledVector(this.flexV, h); }
+    this.lado = mix(this.lado, this.ladoAlvo, Math.min(1, dt * 6)); this.puxao = Math.max(0, this.puxao - dt * 3.2); this.tracao = Math.max(0, this.tracao - dt * 4);
+    const tr = suave(.7, 2.1, this.teta), T = this.tronco; T.position.y = .94 - and * .02 + Math.abs(Math.sin(t)) * .025 * and + resp; T.rotation.set(mix(.1, -.13, tr) + and * .07 + this.inclina, mix(.12, -.3, tr) * (1 - and) + Math.sin(t) * .09 * and, -this.lado * .1); this.cabeca.rotation.set(-T.rotation.x * .6 + (this.olhar || 0), -T.rotation.y * .8 + this.lado * .2, 0); T.updateMatrix();
+    // braço da vara
+    const loc = (x, y, z) => V3(x, y, z).applyMatrix4(T.matrix), dir = V3(-.1 + this.lado * .85, Math.sin(this.teta), Math.cos(this.teta)).normalize();
+    let mD = V3(mix(-.25, -.3, tr) + this.lado * .12, mix(1.16, 1.6, tr) - and * .03, mix(.42, .1, tr) + .02), mE = V3(.1 - this.lado * .05, 1.12 - this.tracao * .35, .36 - this.puxao * .32);
+    if (this.foto > 0) { mD = mD.lerp(V3(-.23, 1.16, .4), this.foto); mE = mE.lerp(V3(.25, 1.16, .4), this.foto); } else if (and > .3 && this.solta) mE = V3(.27, .95 + .02, Math.sin(t) * .22 + .06);
+    for (const b of this.br) { const o = loc(b.s * .205, .505, 0), alvo = b.s < 0 ? mD : mE, d = alvo.clone().sub(o); if (d.length() > .56) alvo.copy(o).addScaledVector(d.normalize(), .56); const c = Pescador.joelho(o, alvo, .29, .29, V3(b.s * .75, -.8, -.45)), pu = c.clone().lerp(alvo, .8); Pescador.poe(b.a, o, c); Pescador.poe(b.b, c, pu); Pescador.poe(b.p, pu, alvo); b.j.position.copy(c); b.m.position.copy(alvo); b.q.copy(alvo); }
+    // pernas
+    for (const b of this.pe) {
+      const f = t + (b.s > 0 ? Math.PI : 0), x = b.s * mix(.13, .1, and), z = Math.sin(f) * .3 * and + (b.s > 0 ? .1 : -.08) * (1 - and), up = Math.max(0, Math.cos(f)) * .13 * and, w = V3(x, 0, z).applyMatrix4(g.matrixWorld), y = m.alt(w.x, w.z) - this.p.y + up + .055, q = loc(b.s * .09, -.03, 0), pe = V3(x, y + .06, z - .02), k = Pescador.joelho(q, pe, .43, .43, V3(b.s * .12, 0, 1)); Pescador.poe(b.a, q, k); Pescador.poe(b.b, k, pe); b.j.position.copy(k); Pescador.poe(b.c, k.clone().lerp(pe, .62), pe); b.f.position.set(x, y, z + .045); b.f.rotation.x = up * 1.6;
+    }
+    // vara no mundo
+    const R = g.matrixWorld, dW = dir.clone().transformDirection(R), base = mD.clone().applyMatrix4(R); this.mao.copy(base); this.maoE.copy(mE).applyMatrix4(R); const L = 2.65; let a = base.clone().addScaledVector(dW, .13), d = dW.clone(); const passo = L / this.nV, fl = this.flex.clone().addScaledVector(dW, -this.flex.dot(dW));
+    this.pv[0].copy(a); for (let i = 1; i <= this.nV; i++) { const s = i / this.nV; d.copy(dW).addScaledVector(fl, s * s * 1.25).normalize(); a = a.clone().addScaledVector(d, passo); this.pv[i].copy(a); } this.ponta.copy(a);
+    this.punho.position.copy(base); { const y = dW, f = V3(0, -1, 0).addScaledVector(y, y.y); if (f.lengthSq() < .01) f.copy(this.frente()); f.normalize(); const x = y.clone().cross(f); this.punho.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, f)); }
+    const P = this.tubo.geometry.attributes.position, N = this.tubo.geometry.attributes.normal, u = V3(), w = V3(), q = V3(); for (let i = 0; i <= this.nV; i++) { const s = i / this.nV; q.copy(this.pv[Math.min(this.nV, i + 1)]).sub(this.pv[Math.max(0, i - 1)]).normalize(); u.set(.3, .2, 1).cross(q).normalize(); w.copy(q).cross(u); const r = Math.max(mix(.0095, .0028, s), cam ? this.pv[i].distanceTo(cam.position) * .0011 : 0); for (let j = 0; j < 7; j++) { const k = j / 7 * TAU, c = Math.cos(k), e = Math.sin(k), l = i * 7 + j; N.setXYZ(l, u.x * c + w.x * e, u.y * c + w.y * e, u.z * c + w.z * e); P.setXYZ(l, this.pv[i].x + N.getX(l) * r, this.pv[i].y + N.getY(l) * r, this.pv[i].z + N.getZ(l) * r); } } P.needsUpdate = N.needsUpdate = true;
+  }
+  remove() { this.m.cena.remove(this.g, this.vara); this.lixo.forEach(o => o.dispose()); }
+}
+
+/* ---------- linha: fita sempre virada para a câmera ---------- */
+class Fita {
+  constructor(cena, n, cor, larg, min, op = 1) {
+    this.n = n; this.larg = larg; this.min = min; const g = this.geo = new THREE.BufferGeometry(), idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    this.o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide, transparent: true, opacity: op, depthWrite: false })); this.o.frustumCulled = false; this.o.renderOrder = 3; cena.add(this.o); this.t = V3(); this.v = V3();
+  }
+  desenha(p, cam, k0 = 0, k1 = p.length) { const P = this.geo.attributes.position, n = k1 - k0; for (let i = 0; i < this.n; i++) { const k = k0 + Math.min(i, n - 1), a = p[k], t = this.t.copy(p[Math.min(k1 - 1, k + 1)]).sub(p[Math.max(k0, k - 1)]), v = this.v.copy(cam.position).sub(a), d = v.length(); t.cross(v).normalize().multiplyScalar(Math.max(this.larg, d * this.min) * .5); P.setXYZ(i * 2, a.x + t.x, a.y + t.y, a.z + t.z); P.setXYZ(i * 2 + 1, a.x - t.x, a.y - t.y, a.z - t.z); } P.needsUpdate = true; }
+  remove(c) { c.remove(this.o); this.geo.dispose(); this.o.material.dispose(); }
+}
+
+const NL = 56; // pontos da linha
+class Linha {
+  constructor(mundo) {
+    this.m = mundo; this.p = Array.from({ length: NL }, () => V3()); this.v = Array.from({ length: NL }, () => V3()); this.L = 3; this.fita = new Fita(mundo.cena, NL, COR_LINHA, .013, .0024); this.lider = new Fita(mundo.cena, 14, '#ffffff', .004, .0011, .75); this.fio = new Fita(mundo.cena, 8, COR_LINHA, .008, .0014);
+    this.arrasto = 0; this.fundoMosca = 0;
+    const G = this.mosca = new THREE.Group(); mundo.cena.add(G); this.anel = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false })); this.anel.rotation.x = -Math.PI / 2; this.anel.renderOrder = 6; mundo.cena.add(this.anel);
+  }
+  troca(m) { this.mosca.clear(); const a = MODELO_MOSCA[m.id]; const M = (g, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, op = 1) => { const k = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, transparent: op < 1, opacity: op, side: THREE.DoubleSide, emissive: c, emissiveIntensity: .25 })); k.position.set(x, y, z); k.scale.set(sx, sy, sz); this.mosca.add(k); return k; }; a(M); }
+  reta(ponta, dir) { for (let i = 0; i < NL; i++) { this.p[i].copy(ponta).addScaledVector(dir, this.L * i / (NL - 1)); this.v[i].set(0, 0, 0); } }
+  /* laço do arremesso. u: sentido (unitário, horizontal); e: -1 toda atrás, +1 toda esticada; alt: altura do laço; decl: inclinação */
+  laco(ponta, u, e, altura, decl, queda, dt, k = 26) {
+    const L = this.L, fx = L * e, n = (L + fx) / 2, r = altura * .5 * Math.min(1, (L - n) * .9 + .02) , q = V3(); const cheio = Math.PI * r;
+    for (let i = 1; i < NL; i++) {
+      const s = L * i / (NL - 1); let x, y; const n0 = Math.max(0, n - cheio * .5);
+      if (s <= n0) { x = s; y = -Math.sin(Math.PI * Math.min(1, s / Math.max(n0, .1))) * r * .35; } else if (s <= n0 + cheio) { const a = (s - n0) / Math.max(cheio, .001) * Math.PI; x = n0 + Math.sin(a) * r * 1.35; y = r * (1 - Math.cos(a)); } else { const w = s - n0 - cheio; x = n0 - w; y = 2 * r + Math.sin(Math.min(1, w / Math.max(1, L - n)) * Math.PI) * r * .3; }
+      const g = queda * (s / L) ** 1.6 * 3.4; q.copy(ponta).addScaledVector(u, x); q.y += y + x * decl - g; const c = Math.max(this.m.alt(q.x, q.z), 0) + .03; if (q.y < c) q.y = c;
+      const f = 1 - Math.exp(-dt * k * mix(2.2, .8, s / L)); this.v[i].copy(this.p[i]); this.p[i].lerp(q, f); this.v[i].sub(this.p[i]).multiplyScalar(-1 / Math.max(dt, .001));
+    }
+    this.p[0].copy(ponta); this.v[0].set(0, 0, 0); this.limita(2);
+  }
+  limita(n) { const d = this.L / (NL - 1), t = V3(); for (let k = 0; k < n; k++) for (let i = 1; i < NL; i++) { t.copy(this.p[i]).sub(this.p[i - 1]); const l = t.length(); if (l > d) this.p[i].copy(this.p[i - 1]).addScaledVector(t, d / l); } }
+  /* linha solta: cai, boia, deriva com o vento e é arrastada pela ponta da vara */
+  solta(ponta, dt, vento, mosca) {
+    const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, m = this.m;
+    for (let k = 0; k < n; k++) {
+      this.p[0].copy(ponta); const ant = this.ant ||= this.p.map(() => V3()), cor = this.cor ||= this.p.map(() => V3());
+      for (let i = 1; i < NL; i++) {
+        ant[i].copy(this.p[i]); cor[i].set(0, 0, 0);
+        const p = this.p[i], v = this.v[i], s = i / (NL - 1), a = m.alt(p.x, p.z), ag = a < 0 ? m.ondaY(p.x, p.z) + .015 : a + .02, seco = a >= 0; let nivel = ag;
+        if (mosca && !mosca.flutua && !seco) { const q = suave(.8, 1, s); nivel = mix(ag, Math.max(a + .06, this.fundoMosca), q); }
+        v.y -= 9 * h; const boia = p.y <= nivel + .02;
+        if (boia) { const at = Math.exp(-h * (seco ? 14 : 7)); v.x *= at; v.z *= at; if (!seco) { const w = .25 + .75 * Math.sin(Math.PI * s); v.x += vento.x * w * h * 7 * .3; v.z += vento.z * w * h * 7 * .3; } p.y = mix(p.y, nivel, Math.min(1, h * 9)); v.y = 0; } else v.multiplyScalar(Math.exp(-h * (this.L < 3 ? 6 : 2.6)));
+        const vm = v.length(); if (vm > 14) v.multiplyScalar(14 / vm); this.v[i].copy(v); p.addScaledVector(v, h); if (p.y < nivel - .02) p.y = nivel - .02;
+      }
+      const d = this.L / (NL - 1), t = V3(); for (let q = 0; q < 2; q++) for (let i = 1; i < NL; i++) { t.copy(this.p[i]).sub(this.p[i - 1]); const l = t.length(); if (l > d) { const c = (l - d) / l; this.p[i].addScaledVector(t, -c); cor[i].addScaledVector(t, -c); } }
+      for (let i = 1; i < NL; i++) { this.v[i].copy(this.p[i]).sub(ant[i]); if (i < NL - 1) this.v[i].addScaledVector(cor[i + 1], -.92); this.v[i].multiplyScalar(1 / h); }
+    }
+  }
+  tensa(ponta, fim, tensao, t) { for (let i = 0; i < NL; i++) { const s = i / (NL - 1); this.p[i].copy(ponta).lerp(fim, s); this.p[i].y -= Math.sin(Math.PI * s) * (1 - lim(tensao, 0, 1)) * Math.min(1.6, this.L * .1); this.p[i].x += Math.sin(t * 60 + s * 9) * .012 * tensao * Math.sin(Math.PI * s); if (s < .97 && this.p[i].y < .02) this.p[i].y = .02; this.v[i].set(0, 0, 0); } }
+  desenha(cam, pes, T, naAgua) {
+    const c = NL - 14; this.fita.desenha(this.p, cam, 0, c + 1); this.lider.desenha(this.p, cam, c, NL); const f = this.p[NL - 1], a = this.p[NL - 3]; this.mosca.position.copy(f); const d = V3().copy(a).sub(f); if (d.lengthSq() > 1e-5) { d.y *= .3; this.mosca.rotation.y = Math.atan2(d.x, d.z); } const e = lim(cam.position.distanceTo(f) * .075, .55, 1.5); this.mosca.scale.setScalar(e);
+    this.anel.visible = naAgua; if (naAgua) { const q = (T * .7) % 1; this.anel.position.set(f.x, Math.max(.05, f.y + .05), f.z); this.anel.scale.setScalar((.18 + q * .5) * lim(cam.position.distanceTo(f) * .075, 1, 2.4)); this.anel.material.opacity = (1 - q) * .75; }
+    const g = pes.pv[0], pts = []; for (let i = 0; i < 8; i++) { const s = i / 7; pts.push(V3().copy(pes.maoE).lerp(g, s).add(V3(0, -Math.sin(Math.PI * s) * .06, 0))); } this.fio.desenha(pts, cam);
+  }
+  remove() { const c = this.m.cena;[this.fita, this.lider, this.fio].forEach(f => f.remove(c)); c.remove(this.mosca, this.anel); }
+}

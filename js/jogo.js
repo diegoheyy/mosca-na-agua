@@ -1,0 +1,235 @@
+/* Jogo: controles, arremesso, fisgada, briga, câmera e telas. */
+const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const br = (n, d = 1) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const peso = kg => kg < 1 ? Math.round(kg * 1000) + ' g' : br(kg, kg < 10 ? 2 : 1) + ' kg';
+const TOQUE = matchMedia('(pointer:coarse)').matches;
+const pega = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ } };
+const TRAJES = {
+  ela: { camisa: '#e8644a', colete: '#d3c096', wader: '#6d7a5e', cabelo: '#5a3420', lenco: '#f2c230', chapeu: '#b99c68' },
+  ele: { camisa: '#3f86b0', colete: '#a8925f', wader: '#5d5a4c', cabelo: '#2c211a', pele: '#a8683f', lenco: '#ff7a4a', chapeu: '#8a7a55', fita: '#dcff3c', barba: 1 },
+};
+
+class Jogo {
+  constructor() {
+    this.pintor = new Pintor($('#tela')); this.somx = new Som(); this.cam = new THREE.PerspectiveCamera(50, 1, .1, 3000); this.cp = V3(); this.ct = V3();
+    this.k = {}; this.ptr = { x: 0, y: .1, gx: 0 }; this.manche = { x: 0, y: 0 }; this.T = 0; this.demo = true; this.parado = false; this.fps = [];
+    this.salvo = { album: {}, feitos: {}, total: 0, som: true, musica: true, traje: 'ela', caixa: {}, ultimo: 'serra', aula: 0 };
+    try { Object.assign(this.salvo, JSON.parse(localStorage.getItem('mosca-na-agua') || '{}')); } catch { }
+    if (!TRAJES[this.salvo.traje]) this.salvo.traje = 'ela'; if (!LUGARES.some(l => l.id === this.salvo.ultimo)) this.salvo.ultimo = 'serra';
+    this.somx.liga = this.salvo.som; this.somx.musica = this.salvo.musica;
+  }
+  salva() { try { localStorage.setItem('mosca-na-agua', JSON.stringify(this.salvo)); } catch { } }
+  som(n, p) { if (this.demo) return; let k = 1; if (p) { k = lim(1.3 - p.distanceTo(this.pescador.p) / 22, 0, 1); if (!k) return; } this.somx.toca(n, k); }
+
+  abre(id, demo) {
+    this.peixes?.forEach(p => p.remove()); this.linha?.remove(); this.pescador?.remove(); this.mundo?.libera();
+    const L = this.L = LUGARES.find(l => l.id === id); this.demo = demo; this.mundo = criaMundo(L); this.pescador = null; this.peixes = []; this.pescador = new Pescador(this.mundo, TRAJES[this.salvo.traje]); this.linha = new Linha(this.mundo);
+    const a = this.mundo.alt(this.pescador.p.x, this.pescador.p.z); this.pescador.p.y = a; const v = 1.7 + Math.random() * 2.8; this.vento = V3(Math.cos(v) * L.vento * .35, 0, Math.sin(v) * L.vento * .16);
+    for (const [e, n] of Object.entries(L.peixes)) for (let i = 0; i < n; i++) this.peixes.push(new Peixe(this.mundo, e, this));
+    const alvo = this.alvo = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 44), new THREE.MeshBasicMaterial({ color: COR_LINHA, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false })); alvo.rotation.x = -Math.PI / 2; alvo.renderOrder = 7; this.mundo.cena.add(alvo);
+    this.camY = Math.PI; this.camP = .2; this.est = 'andar'; this.t = 0; this.batida = null; this.briga = null; this.q = .7; this.haul = 0; this.falsos = 0; this.arr = 0; this.quieta = 0; this.semNada = 0; this.vidaT = 9; this.moscaAgua = null; this.dir = V3(0, 0, -1); this.linha.L = 2.3; this.corta = true;
+    if (demo && L.tipo === 'lago') { this.pescador.p.z -= 6; }
+    this.poeMosca(this.salvo.caixa[id] || this.melhorMosca()); this.somx.ambiente(L.som); $('#nomeLugar').textContent = L.nome; $('#regiao').textContent = `${L.regiao}, ${L.momento.toLowerCase()}`;
+    this.pescador.atualiza(.016, this.cam); this.linha.reta(this.pescador.ponta, V3(0, -1, 0));
+  }
+  melhorMosca() { let m = MOSCAS[0], b = -1; for (const f of MOSCAS) { const v = Object.keys(this.L.peixes).reduce((s, e) => s + (PEIXES[e].come[f.id] || 0) * this.L.peixes[e], 0); if (v > b) { b = v; m = f; } } return m.id; }
+  poeMosca(id) { this.mosca = MOSCA(id); this.linha.troca(this.mosca); this.salvo.caixa[this.L.id] = id; $('#moscaImg').replaceChildren(desenhaMosca(id, 180, 115)); $('#moscaNome').textContent = this.mosca.nome; $('#moscaTipo').textContent = `${this.mosca.tipo} ${this.mosca.anzol}`; }
+
+  /* ---------- arremesso ---------- */
+  get Tu() { return .44 + this.linha.L * .035; }
+  estado(e) { this.est = e; this.t = 0; }
+  nota(t) { const d = t - this.Tu; return Math.abs(d) < .13 ? 1 : d > -.27 && d < .33 ? .7 : d < 0 ? .2 : .35; }
+  aperta() {
+    if (this.est === 'andar') { this.linha.L = 6; this.haul = 0; this.falsos = 0; this.q = .7; this.vaiTras(); }
+    else if (this.est === 'agua') { if (this.batida) return this.fisga('vara'); if (this.t < .45) return; this.haul = 0; this.falsos = 0; const f = this.linha.p[NL - 1]; if (this.moscaAgua?.ok) { this.mundo.anel(f.x, f.z, .7); this.mundo.respingo(f.x, .03, f.z, 7, 1.3); } this.linha.L = Math.min(this.linha.L, 15); this.vaiTras(); }
+    else if (this.est === 'frente' && !this.roll) { const q = this.nota(this.t); this.julga(q, this.t < this.Tu); this.falsos++; this.vaiTras(); }
+  }
+  larga() { if (this.est !== 'tras') return; const q = this.nota(this.t); this.julga(q, this.t < this.Tu); this.q = q; this.usouHaul = false; this.roll = false; this.estado('frente'); this.som(q < .3 ? 'estalo' : 'vara'); }
+  vaiTras() { this.usouHaul = false; this.estado('tras'); this.som('vara'); this.viuArvore = false; }
+  julga(q, cedo) {
+    const l = this.linha; if (q === 1) { l.L = Math.min(24, l.L + 2 + this.haul * 1.2); this.som('bom'); this.fala('Laço perfeito', 'bom'); } else if (q === .7) { l.L = Math.min(24, l.L + 1.1 + this.haul * .8); this.fala('Bom laço', 'ok'); }
+    else { l.L = Math.max(6, l.L - 1.4); this.fala(cedo ? 'Cedo demais: a linha ainda não tinha esticado' : 'Tarde demais: a linha caiu', 'ruim'); } this.haul *= .5; this.mediaQ = q;
+  }
+  rolado() { if (this.est !== 'agua' && this.est !== 'andar') return; if (this.batida) return; this.linha.L = lim(this.linha.L, 8, 11.5); this.roll = true; this.q = .85; this.haul = 0; this.falsos = 0; this.estado('rola'); this.som('laco'); }
+  arvoreAtras(L) { const p = this.pescador.p, d = this.dir; for (const [x, z, r] of this.mundo.arvores) { const dx = x - p.x, dz = z - p.z, k = -(dx * d.x + dz * d.z); if (k < 2 || k > L + 1) continue; if (Math.abs(dx * d.z - dz * d.x) < r * .85) return true; } return false; }
+  puxa() {
+    if (this.est === 'tras' || this.est === 'frente') { if (this.t < .42 && !this.usouHaul) { this.usouHaul = true; this.haul = Math.min(2, this.haul + 1); this.pescador.tracao = 1; this.som('puxa'); this.fala('Dupla tração', 'ok'); } return; }
+    if (this.est !== 'agua' || this.puxT > 0) return; if (this.batida) return this.fisga('linha');
+    const l = this.linha, m = this.mosca; this.puxT = .2; l.L -= m.acao === 'estalo' ? .42 : .6; this.pescador.puxao = 1; this.vidaT = 0; this.quieta = 0; this.arr = Math.max(0, this.arr - .3); this.som('puxa'); const f = l.p[NL - 1];
+    if (this.moscaAgua?.ok) { if (m.id === 'popper') { this.som('pop'); this.mundo.anel(f.x, f.z, 1.1); this.mundo.respingo(f.x, .05, f.z, 12, 1.9); } else if (m.flutua) this.mundo.anel(f.x, f.z, .35); l.fundoMosca = Math.min(-.12, l.fundoMosca + .16); }
+    if (l.L < 3.4) { this.recolhe(); this.fala('Linha recolhida'); }
+  }
+  recolhe() { this.linha.L = 2.3; this.batida = null; this.moscaAgua = null; this.estado('andar'); }
+  corrige(s) { if (this.est !== 'agua') return; const u = V3(-this.dir.z, 0, this.dir.x).multiplyScalar(-s), l = this.linha; for (let i = 3; i < NL - 8; i++) { const k = Math.sin(Math.PI * i / (NL - 8)); l.v[i].addScaledVector(u, k * 5.5); l.v[i].y += k * 4.5; l.p[i].y += .1 * k; } if (this.arr > .6) this.fala('Boa correção: a mosca voltou a derivar solta', 'ok'); this.arr = 0; this.pescador.ladoAlvo = -s * .5; this.som('laco'); }
+
+  /* ---------- batida e fisgada ---------- */
+  mordeu(px) { this.batida = px; const p = px.p, forte = this.mosca.flutua || px.f.forca > .7; this.mundo.anel(p.x, p.z, 1.4); if (forte) this.mundo.respingo(p.x, .05, p.z, 22, 2 + px.esc); this.som('bate'); this.linha.fundoMosca -= .25; if (!this.demo) { navigator.vibrate?.(60); $('#batida').classList.add('on'); const v = px.f.fisga === 'vara'; $('#batidaTxt').textContent = v ? 'Levante a vara!' : 'Puxe a linha!'; $('#batidaTecla').textContent = TOQUE ? (v ? 'Arremessar' : 'Puxar') : (v ? 'Clique' : 'Espaço'); } }
+  escapouNaBatida() { this.batida = null; $('#batida').classList.remove('on'); this.fala('Cuspiu a mosca. Fisgue mais rápido', 'ruim'); }
+  fisga(modo) {
+    const px = this.batida; this.batida = null; $('#batida').classList.remove('on'); const certo = px.f.fisga === modo; this.pescador.puxao = 1;
+    if (!certo && Math.random() < .55) { px.assusta(this.pescador.p); this.som('puxa'); this.fala(px.f.fisga === 'linha' ? `${px.f.nome}: boca dura. Fisgue puxando a linha, não a vara` : `${px.f.nome}: boca delicada. Fisgue levantando a vara`, 'ruim'); if (modo === 'vara') this.vaiTras(); return; }
+    this.som('fisga'); px.est = 'fisgado'; this.briga = { px, ten: .5, en: 1, modo: 'corre', tm: 1.4 + Math.random(), lado: Math.random() < .5 ? -1 : 1, dano: 0, frouxo: 0, vy: 0, t: 0, giro: 0, saltos: 0 }; this.estado('briga'); this.fala(certo ? 'Fisgado!' : 'Fisgado, por pouco!', 'bom'); $('#hud').classList.add('briga'); this.assustaPerto(px.p, 5, px);
+  }
+  assustaPerto(p, r, menos) { for (const q of this.peixes) if (q !== menos && q.p.distanceTo(p) < r) q.assusta(p); }
+  aviso(tipo, px) { if (this.demo || tipo !== 'recusou') return; const d = px.p.distanceTo(this.pescador.p); if (d < 26 && this.T - (this.ultRec || -9) > 5) { this.ultRec = this.T; this.fala(px.gosto(this.mosca) < .3 ? `${px.f.nome} olhou e recusou: essa mosca não é com ele` : `${px.f.nome} seguiu e desistiu. ${this.mosca.acao === 'deriva' ? 'Deixe a mosca quieta' : 'Mantenha o ritmo das puxadas'}`); } }
+
+  perde(txt) { const px = this.briga.px; px.est = 'nada'; px.p.y = -.5; px.g.rotation.z = 0; px.assusta(this.pescador.p); this.fimBriga(); this.fala(txt, 'ruim', 4.2); this.som('rompe'); this.recolhe(); }
+  fimBriga() { this.briga = null; $('#hud').classList.remove('briga'); this.pescador.flexAlvo.set(0, 0, 0); }
+  lutar(dt) {
+    const b = this.briga, px = b.px, f = px.f, P = this.pescador.p, m = this.mundo, pot = lim(Math.cbrt(px.kg / 3), .35, 1.6), d = V3(px.p.x - P.x, 0, px.p.z - P.z), D = d.length(); d.multiplyScalar(1 / Math.max(.01, D)); const lat = V3(-d.z, 0, d.x);
+    const rec = this.k.Space || this.ptr.baixo || this.k.puxar, in_ = lim((this.k.KeyD ? 1 : 0) - (this.k.KeyA ? 1 : 0) + this.manche.x, -1, 1), bow = this.k.KeyW || this.manche.y < -.45, alto = this.k.KeyS || this.manche.y > .45; b.t += dt; b.tm -= dt; b.rec = rec;
+    if (b.modo !== 'salto' && b.tm <= 0) {
+      const r = Math.random(); if (b.modo === 'corre' && r < f.salta * .62 * (.35 + b.en) && b.saltos < 7 && m.alt(px.p.x, px.p.z) < -.7) { b.modo = 'salto'; b.vy = 3.4 + 1.5 * Math.random() + f.salta; px.p.y = .02; b.saltos++; b.gx = (Math.random() - .5) * 5; b.pior = 0; m.anel(px.p.x, px.p.z, 1.8); m.respingo(px.p.x, .1, px.p.z, 34, 2.6 + px.esc); this.som('salta'); if (!bow) this.fala(TOQUE ? 'Saltou! Manche para a frente: abaixe a vara' : 'Saltou! W: abaixe a vara', '', 1.4); }
+      else if (b.en < .1 || (b.modo === 'corre' && r < .72)) { b.modo = 'pausa'; b.tm = .9 + Math.random() * 1.6 * (1.3 - b.en); } else { b.modo = 'corre'; b.tm = .8 + Math.random() * 1.8 * (.4 + b.en); if (Math.random() < .6) b.lado *= -1; }
+    }
+    // rotação do lado: câmera olha do pescador para o peixe, direita = -lat
+    const contra = in_ * -b.lado < -.3 ? 1 : in_ * -b.lado > .3 ? -1 : 0; b.contra = contra; b.dirTela = -b.lado; let alvoT, vel = 0;
+    if (b.modo === 'corre') { vel = (1.1 + 2.7 * f.forca * pot) * (.3 + .7 * b.en); alvoT = .34 + .36 * f.forca * Math.min(1.15, pot) * (.45 + .55 * b.en) + (rec ? .3 : 0) + (contra > 0 ? .07 : contra < 0 ? -.1 : 0) + (alto ? .12 : 0) - (bow ? .3 : 0); if (rec) vel *= .5; if (contra > 0) vel *= .72; }
+    else if (b.modo === 'pausa') { vel = .25; alvoT = .2 + .12 * pot + (rec ? .24 + .12 * f.forca * pot * b.en : 0) + (alto ? .1 : 0) - (bow ? .22 : 0); } else alvoT = (bow ? .12 : .8) + (rec ? .3 : 0);
+    b.ten = mix(b.ten, Math.max(0, alvoT + Math.sin(b.t * 9) * .03), Math.min(1, dt * 5)); const sai = V3().copy(d).multiplyScalar(vel * .72).addScaledVector(lat, b.lado * vel * .75);
+    if (b.modo !== 'salto') { if (rec) { const v = b.modo === 'pausa' ? 2.3 * (1 - .45 * b.en * Math.min(1, pot)) : .5 * (1 - b.en); sai.addScaledVector(d, -v); } } else { sai.set(0, 0, 0).addScaledVector(lat, b.lado * 1.7); }
+    if (b.modo === 'salto') { b.vy -= 9.4 * dt; px.p.y += b.vy * dt; b.pior = Math.max(b.pior, b.ten); if (px.p.y < 0 && b.vy < 0) { b.modo = 'pausa'; b.tm = .7; b.gx = 0; m.anel(px.p.x, px.p.z, 2); m.respingo(px.p.x, .1, px.p.z, 40, 2.8 + px.esc); this.som('cai'); if (b.pior > .62) { b.dano += .28; if (Math.random() < .26) return this.perde('Cuspiu o anzol no salto. Abaixe a vara quando ele voar'); } else { b.en -= .07; this.fala(px.id === 'tarpon' ? 'Reverência perfeita ao rei' : 'Bem absorvido', 'bom'); } } }
+    else px.p.y = mix(px.p.y, D < 5 ? -.12 - px.esc * .05 : -.35 - .5 * b.en, dt * 2);
+    const nx = px.p.x + sai.x * dt, nz = px.p.z + sai.z * dt; if (m.alt(nx, nz) < -.22 - px.esc * .08 || D < 4 || (b.en < .4 && m.alt(nx, nz) < .12)) { px.p.x = nx; px.p.z = nz; } else { b.lado *= -1; const c = m.praia ? V3(0, 0, -1) : V3(-px.p.x, 0, -px.p.z).normalize(); px.p.addScaledVector(c, dt * 2); }
+    const vr = Math.hypot(sai.x, sai.z), alvoR = rec && b.modo === 'pausa' ? Math.atan2(-d.x, -d.z) : Math.atan2(sai.x, sai.z), dif = ((alvoR - px.rumo + Math.PI * 3) % TAU) - Math.PI; px.rumo += lim(dif, -1, 1) * dt * 6; px.vel = vr + 1.6 * b.en; px.curva = Math.sin(b.t * 7) * .35 * b.en; px.g.rotation.set(b.modo === 'salto' ? -b.vy * .22 : 0, px.rumo, b.modo === 'salto' ? Math.sin(b.t * 9) * .9 : (1 - b.en) * .5 * Math.sin(b.t * 2), 'YXZ'); px.pose(dt, 1.3); px.g.position.copy(px.p);
+    if (b.modo === 'corre' && Math.random() < dt * 3 && px.p.y > -.6) { m.anel(px.p.x, px.p.z, .7); m.respingo(px.p.x, .03, px.p.z, 5, 1.4); }
+    b.en -= dt * (.03 + b.ten * .15 * (contra > 0 ? 1.65 : contra < 0 ? .6 : 1)) / (.3 + pot * 1.3 * f.forca); b.en = Math.max(0, b.en); const nD = Math.hypot(px.p.x - P.x, px.p.z - P.z); b.giro = lim((nD - D) / Math.max(dt, .001) / 4, 0, 1); if (rec && nD < D) b.giro = .22;
+    b.dano += b.ten > .93 ? dt * (1 + (b.ten - .93) * 6) : -dt * .3; b.dano = Math.max(0, b.dano); b.frouxo = b.ten < .1 && b.modo !== 'salto' ? b.frouxo + dt : 0; b.D = nD;
+    if (b.dano > 1) return this.perde('O tippet arrebentou. Solte quando ele correr'); if (b.frouxo > 2.6) return this.perde('Linha frouxa: o anzol soltou'); if (nD > 52) return this.perde('Levou toda a linha da carretilha');
+    if (nD < 2.7 + px.esc * .4) { if (b.en < .3) return this.pousaPeixe(); if (b.modo !== 'salto') { b.modo = 'corre'; b.tm = 1.4; px.p.addScaledVector(d, dt * 3); } }
+    // vara e linha
+    const ps = this.pescador; ps.yaw = this.gira(ps.yaw, Math.atan2(d.x, d.z), dt * 5); ps.tetaAlvo = bow ? .35 : alto ? 1.5 : 1.12; ps.ladoAlvo = -in_ * .8 * -1; ps.rigidez = 60; const pf = px.p.clone().sub(ps.ponta).normalize(); ps.flexAlvo.copy(pf).multiplyScalar(.25 + b.ten * 1.25); ps.puxao = rec ? .5 + .5 * Math.sin(b.t * 11) : ps.puxao;
+    this.dir.copy(d);
+  }
+  pousaPeixe() {
+    const b = this.briga, px = b.px, L = this.L, a = this.salvo.album, r = a[px.id], c = { esp: px.id, kg: px.kg, cm: px.cm, mosca: this.mosca.id, lugar: L.id }; this.fimBriga(); this.estado('foto'); px.est = 'foto'; px.vel = 0; this.foto = px; this.som('vitoria');
+    const recorde = !r || px.kg > r.kg; a[px.id] = { n: (r?.n || 0) + 1, kg: recorde ? px.kg : r.kg, cm: recorde ? px.cm : r.cm, mosca: recorde ? this.mosca.id : r.mosca, lugar: recorde ? L.id : r.lugar }; this.salvo.total++; const fe = this.salvo.feitos[L.id] = this.salvo.feitos[L.id] || [], novos = []; L.desafios.forEach(([t, fn], i) => { if (!fe[i] && fn(c)) { fe[i] = 1; novos.push(t); } }); this.salva();
+    const s = V3(this.mundo.sol.x, 0, this.mundo.sol.z).normalize(), op = [1, -1].map(k => s.clone().applyAxisAngle(V3(0, 1, 0), k * 1.05)), P = this.pescador.p, agua = v => { let n = 0; for (const q of [6, 14, 24]) n += this.mundo.S(P.x - v.x * q, P.z - v.z * q) < 0 ? 1 : 0; for (const [x, z] of this.mundo.arvores) if (Math.hypot(P.x + v.x * 3 - x, P.z + v.z * 3 - z) < 2.5) n -= 5; return n; }; this.dirFoto = agua(op[0]) >= agua(op[1]) ? op[0] : op[1];
+    $('#fNome').textContent = px.f.nome; $('#fCient').textContent = px.f.cient; $('#fPeso').textContent = peso(px.kg); $('#fCm').textContent = Math.round(px.cm) + ' cm'; $('#fMosca').textContent = this.mosca.nome; $('#fNota').textContent = px.f.nota; $('#fSelo').textContent = !r ? 'Primeira captura' : recorde ? 'Novo recorde' : ''; $('#fSelo').hidden = !(!r || recorde); $('#fDes').innerHTML = novos.map(t => `<li>${esc(t)}</li>`).join(''); $('#hud').classList.add('foto'); setTimeout(() => { if (this.est === 'foto') { $('#foto').hidden = false; $('#soltar').focus({ preventScroll: true }); } }, 900);
+  }
+  soltaPeixe() {
+    if (this.est !== 'foto') return; $('#foto').hidden = true; $('#hud').classList.remove('foto'); const px = this.foto, P = this.pescador.p, f = this.dir; this.mundo.anel(P.x + f.x * 1.6, P.z + f.z * 1.6, 1.6); this.mundo.respingo(P.x + f.x * 1.6, .1, P.z + f.z * 1.6, 26, 2); this.som('cai'); px.remove(); this.peixes = this.peixes.filter(p => p !== px); this.peixes.push(new Peixe(this.mundo, px.id, this)); this.foto = null; this.pescador.foto = 0; this.camY = Math.atan2(f.x, f.z); this.recolhe(); this.fala('Pesque e solte: lá vai ele', 'ok');
+  }
+
+  /* ---------- quadro ---------- */
+  gira(a, b, k) { const d = ((b - a + Math.PI * 3) % TAU) - Math.PI; return a + d * Math.min(1, k); }
+  mira() {
+    if (this.demo) return this.dir; const q = V3(); if (TOQUE) { q.set(Math.sin(this.camY), 0, Math.cos(this.camY)); return q; }
+    const r = V3(this.ptr.x, this.ptr.y, .5).unproject(this.cam).sub(this.cam.position).normalize(), P = this.pescador.p; if (r.y < -.02) { const t = -this.cam.position.y / r.y; q.copy(this.cam.position).addScaledVector(r, Math.min(t, 80)).sub(P); } else q.copy(r); q.y = 0; if (q.lengthSq() < 1) return this.dir; q.normalize(); const a = Math.atan2(q.x, q.z), d = ((a - this.camY + Math.PI * 3) % TAU) - Math.PI, c = this.camY + lim(d, -1, 1); return q.set(Math.sin(c), 0, Math.cos(c));
+  }
+  robo() { // demonstração do menu
+    const t = this.t; if (this.est === 'andar' && t > 1) this.aperta(); else if (this.est === 'tras' && t > this.Tu - .02) this.larga(); else if (this.est === 'frente' && t > this.Tu - .02 && this.falsos < 4 && this.linha.L < 15) this.aperta(); else if (this.est === 'agua' && t > 5) this.aperta(); const a = Math.PI + Math.sin(this.T * .06) * .16 + (this.menuGiro || 0); this.dir.set(Math.sin(a), 0, Math.cos(a));
+  }
+  passo(dt) {
+    const m = this.mundo, ps = this.pescador, l = this.linha, k = this.k; this.T += dt; this.t += dt; this.puxT = Math.max(0, (this.puxT || 0) - dt); if (this.demo) this.robo();
+    // câmera e movimento
+    const gx = (k.ArrowLeft ? 1 : 0) - (k.ArrowRight ? 1 : 0), gy = (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0), borda = !TOQUE && this.ptr.dentro && !this.demo && /tras|frente|agua/.test(this.est) && Math.abs(this.ptr.x) > .82 ? -Math.sign(this.ptr.x) * .55 : 0; this.camY += (gx * 1.6 + borda) * dt; this.camP = lim(this.camP - gy * dt * .8, .04, .85);
+    let mx = 0, mz = 0; const livre = !this.demo && /andar|agua/.test(this.est); if (livre) { mx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + this.manche.x; mz = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) - this.manche.y; } const f = Math.min(1, Math.hypot(mx, mz)); let vel = 0; const prof = Math.max(0, -m.alt(ps.p.x, ps.p.z));
+    if (f > .15) {
+      const a = Math.atan2(mx, mz), Y = this.camY - a, dx = Math.sin(Y), dz = Math.cos(Y); vel = f * (this.est === 'agua' ? 1 : k.ShiftLeft || k.ShiftRight ? 4.3 : 2.5) * (1 - lim(prof * .52, 0, .6)); const ok = (x, z) => { const h = m.alt(x, z); if (h < -1.18 && h < m.alt(ps.p.x, ps.p.z) || Math.abs(x) > 128 || Math.abs(z) > 128 || h > 9) return false; for (const [ox, oz, r] of m.obst) if ((x - ox) ** 2 + (z - oz) ** 2 < (r + .28) ** 2 && (x - ox) ** 2 + (z - oz) ** 2 < (ps.p.x - ox) ** 2 + (ps.p.z - oz) ** 2) return false; return true; };
+      const x = ps.p.x + dx * vel * dt, z = ps.p.z + dz * vel * dt; if (ok(x, z)) { ps.p.x = x; ps.p.z = z; } else if (ok(x, ps.p.z)) ps.p.x = x; else if (ok(ps.p.x, z)) ps.p.z = z; else vel = 0;
+      if (this.est === 'andar') { ps.yaw = this.gira(ps.yaw, Y, dt * 8); this.camY += -mx * dt * .75 * (mz < -.3 ? -.4 : 1); }
+      if (prof > .06) { this.oT = (this.oT || 0) + dt * vel; if (this.oT > .75) { this.oT = 0; m.anel(ps.p.x, ps.p.z, .55); this.som('passo'); if (vel > 2) { m.respingo(ps.p.x, .1, ps.p.z, 7, 1.3); this.assustaPerto(ps.p, 7); } } }
+    }
+    ps.vel = mix(ps.vel, vel, dt * 9); ps.solta = this.est === 'andar'; ps.inclina = 0; ps.rigidez = 95; const mir = this.mira(); if (/andar|agua|tras|frente|rola/.test(this.est) && !this.demo) { const a0 = Math.atan2(this.dir.x, this.dir.z), a = this.gira(a0, Math.atan2(mir.x, mir.z), dt * (this.est === 'agua' ? 1.5 : 5)); this.dir.set(Math.sin(a), 0, Math.cos(a)); }
+    if (this.est !== 'briga') { ps.ladoAlvo *= Math.exp(-dt * 3); if (this.est !== 'andar' && this.est !== 'foto') ps.yaw = this.gira(ps.yaw, Math.atan2(this.dir.x, this.dir.z), dt * 7); }
+    // vara: curva pela aceleração
+    const acel = u => { ps.flexAlvo.copy(this.dir).multiplyScalar(ps.tetaV * .075 * u); };
+    const u = this.dir, nu = u.clone().negate(), Tu = this.Tu, ease = p => { p = lim(p, 0, 1); return -1 + 2 * (p * p * (3 - 2 * p) * .5 + p * .5); };
+    switch (this.est) {
+      case 'andar': ps.tetaAlvo = .95; ps.flexAlvo.set(0, 0, 0); ps.atualiza(dt, this.cam); l.solta(ps.ponta, dt, this.vento, null); break;
+      case 'tras': {
+        ps.tetaAlvo = 2.02; acel(1); ps.atualiza(dt, this.cam); const q = this.falsos || this.q >= .7 ? this.q : .5; l.laco(ps.ponta, nu, ease((this.t - .1) / (Tu - .1)), mix(2.1, .75, q), .13, Math.max(0, this.t - Tu - .16) * .8, dt); if (this.t > .16 && this.t - dt <= .16) this.som('laco');
+        if (this.t > Tu * .75 && !this.viuArvore) { this.viuArvore = true; if (!this.demo && this.arvoreAtras(l.L)) { this.estado('enrosco'); this.fala('Enroscou na árvore de trás. Entre na água, mude o ângulo ou use o roll cast', 'ruim', 4); this.som('rompe'); } } break;
+      }
+      case 'frente': {
+        ps.tetaAlvo = this.t < .55 * Tu ? .82 : .95; acel(1); ps.atualiza(dt, this.cam); l.laco(ps.ponta, u, ease((this.t - .1) / (Tu - .1)), mix(2.4, .7, this.q), (1.5 - ps.ponta.y) / l.L, Math.max(0, this.t - Tu) * .35, dt); if (this.t > .16 && this.t - dt <= .16) this.som('laco');
+        if (this.t > Tu + .24) { this.alvoL = Math.min(28, l.L + this.q * 2.2 + this.haul * 2.6 * this.q); this.haul = 0; this.estado('pousa'); } break;
+      }
+      case 'rola': { const a = .75, t = this.t; ps.tetaAlvo = t < a ? 1.95 : .7; acel(1); ps.atualiza(dt, this.cam); l.laco(ps.ponta, u, t < a ? mix(.95, -.15, suave(0, a, t)) : mix(-.15, 1, suave(a, a + .62, t)), t < a ? .6 : 2.3, (.6 - ps.ponta.y) / l.L, 0, dt, t < a ? 12 : 26); if (t > a && t - dt <= a) this.som('vara'); if (t > a + .66) { this.alvoL = l.L + .6; this.estado('pousa'); } break; }
+      case 'pousa': {
+        ps.tetaAlvo = mix(.8, .32, suave(0, .6, this.t)); ps.rigidez = 45; acel(.6); ps.atualiza(dt, this.cam); l.L = mix(l.L, this.alvoL, Math.min(1, dt * 7)); const s = this.t / .62; l.laco(ps.ponta, u, 1, .1, (.5 - ps.ponta.y) / l.L * Math.min(1, s + .4), s * s * 1.1, dt, 20);
+        if (this.t > .62) { const p = l.p[NL - 1], ag = m.alt(p.x, p.z) < -.08; for (const v of l.v) v.multiplyScalar(.15); l.L = Math.min(l.L, ps.ponta.distanceTo(p) * 1.015); this.estado('agua'); l.fundoMosca = 0; this.arr = 0; this.quieta = 0; this.vidaT = 9; this.semNada = 0; if (ag) { const leve = this.q >= .7; m.anel(p.x, p.z, leve ? .4 : 1.3); this.som(leve ? 'pousa' : 'tapa'); if (!leve) { m.respingo(p.x, .05, p.z, 14, 1.7); this.assustaPerto(p, 5); this.fala('Pouso pesado: assustou os peixes de perto', 'ruim'); } if (this.salvo.aula < 1 && !this.demo) { this.salvo.aula = 1; this.salva(); } } else if (!this.demo) this.fala('A mosca caiu em terra', 'ruim'); } break;
+      }
+      case 'agua': {
+        ps.tetaAlvo = .3; ps.flexAlvo.set(0, 0, 0); ps.atualiza(dt, this.cam); const mo = this.mosca, p = l.p[NL - 1], ok = m.alt(p.x, p.z) < -.08; if (!mo.flutua && !this.batida) l.fundoMosca = Math.max(-mo.prof, l.fundoMosca - dt * (mo.id === 'clouser' || mo.id === 'merkin' ? .42 : .24)); l.solta(ps.ponta, dt, this.vento, mo); if ((k.Space || k.puxar) && this.puxT <= 0 && !this.batida && !this.k.novo) { this.repT = (this.repT || 0) + dt; if (this.repT > .24) { this.repT = 0; this.puxa(); if (this.est !== 'agua') break; } }
+        this.vidaT += dt; this.quieta += dt; let v; if (mo.acao === 'deriva') { this.arr += dt * this.L.vento * .062; v = this.quieta > .7 && this.arr < 1 && ps.vel < .3 ? 1 : .14; if (this.arr > 1 && !this.avArr) { this.avArr = 1; this.fala(TOQUE ? 'O vento arrasta a mosca: toque em Corrigir' : 'O vento arrasta a mosca: corrija com Q ou E'); } if (this.arr < .5) this.avArr = 0; } else if (mo.acao === 'estalo') v = this.vidaT < 2.6 ? 1 : Math.max(.1, 1 - (this.vidaT - 2.6) * .5); else v = Math.max(.1, Math.exp(-Math.max(0, this.vidaT - .5) * .75));
+        this.moscaAgua = { ok, p, m: mo, vida: v }; if (ok && !this.demo) { this.semNada += dt * v; if (this.semNada > 6.5) { this.semNada = 0; const c = this.peixes.filter(x => x.est === 'nada' && x.gosto(mo) > .3).sort((a, b) => a.p.distanceTo(p) - b.p.distanceTo(p))[0]; if (c) { if (c.p.distanceTo(p) > 10) { const a = Math.random() * TAU, x = p.x + Math.cos(a) * 7, z = p.z + Math.sin(a) * 7; if (m.alt(x, z) < -.5) c.p.set(x, -.8, z); } c.recusa = 0; c.est = 'segue'; c.t = 7; c.pac = 0; } else this.fala('Nenhum peixe daqui se interessa por essa mosca. Troque na caixa', '', 4); } } break;
+      }
+      case 'enrosco': ps.tetaAlvo = 1.8; ps.flexAlvo.copy(nu).multiplyScalar(.9 + Math.sin(this.t * 14) * .2); ps.atualiza(dt, this.cam); l.tensa(ps.ponta, V3().copy(ps.p).addScaledVector(nu, Math.min(l.L, 8)).setY(ps.p.y + 4.2), .9, this.T); if (this.t > 1.7) this.recolhe(); break;
+      case 'briga': this.lutar(dt); ps.atualiza(dt, this.cam); if (this.briga) { const b = this.briga, px = b.px, h = V3(0, 0, .46 * px.esc).applyQuaternion(px.g.quaternion).add(px.p); l.L = ps.ponta.distanceTo(h) * 1.004; l.tensa(ps.ponta, h, b.ten * 1.5, this.T); } break;
+      case 'foto': { const d = this.dirFoto, px = this.foto; ps.yaw = this.gira(ps.yaw, Math.atan2(d.x, d.z), dt * 5); ps.foto = Math.min(1, ps.foto + dt * 2.4); ps.tetaAlvo = 1.9; ps.ladoAlvo = -.7; ps.flexAlvo.set(0, 0, 0); ps.atualiza(dt, this.cam); const e = Math.min(px.esc, 1.15); px.g.scale.setScalar(e); const c = V3(0, 1.2 + .02 * Math.sin(this.T * 2), .43).applyMatrix4(ps.g.matrixWorld); px.p.copy(c); px.g.position.copy(c); px.g.rotation.set(0, ps.yaw - Math.PI / 2, .06 * Math.sin(this.T * 1.7), 'YXZ'); px.pose(dt, .35); const h = V3(0, 0, .46 * e).applyQuaternion(px.g.quaternion).add(c); l.L = 3; l.tensa(ps.ponta, h, .4, this.T); break; }
+    }
+    if (this.est !== 'agua') this.moscaAgua = null; for (const p of this.peixes) if (p !== this.briga?.px && p !== this.foto) p.atualiza(dt, this.T);
+    this.somx.quadro(this.briga ? this.briga.giro : 0); m.uA.pol.value = mix(m.uA.pol.value, this.oculos ? 1 : 0, dt * 6);
+    this.camera(dt); m.atualiza(this.T, dt, ps.p); l.desenha(this.cam, ps, this.T, this.est === 'agua' && !this.demo);
+    const al = this.alvo; al.visible = !this.demo && /andar|tras|frente|agua/.test(this.est) && !(this.est === 'agua' && this.t < 1.2); if (al.visible) { const d = (this.est === 'andar' ? 8 : Math.max(l.L, 6)) + 1.4 + (this.est === 'frente' || this.est === 'tras' ? this.q * 2 + this.haul * 2 : 0); al.position.set(ps.p.x + this.dir.x * d, 0, ps.p.z + this.dir.z * d); al.position.y = Math.max(.07, m.alt(al.position.x, al.position.z) + .1); al.material.opacity = this.est === 'agua' ? .22 : .8; }
+  }
+  camera(dt) {
+    const P = this.pescador.p, m = this.mundo, c = this.cp, t = this.ct; let pos = V3(), olha = V3(), fov = 50, k = 5; const retrato = this.cam.aspect < .8;
+    if (this.demo) { const g = this.T * .03, lado = retrato ? 0 : 1; const a = Math.PI + .62 + Math.sin(g) * .12; pos.set(P.x + Math.sin(a) * -7.2, P.y + 2.1, P.z - Math.cos(a) * 7.2); olha.set(P.x, P.y + (retrato ? .6 : 1.75), P.z); const r = V3(-Math.cos(a), 0, Math.sin(a)); olha.addScaledVector(r, -2.3 * lado); pos.addScaledVector(r, -1.2 * lado); fov = retrato ? 62 : 46; k = 2; }
+    else if (this.est === 'foto') { const d = this.dirFoto, r = V3(d.z, 0, -d.x), s = retrato ? 0 : .55; pos.copy(P).addScaledVector(d, retrato ? 3.7 : 2.75).add(V3(0, 1.5, 0)).addScaledVector(r, .35); olha.copy(P).add(V3(0, retrato ? .85 : 1.2, 0)).addScaledVector(r, s); fov = 42; k = 3.4; }
+    else {
+      if (this.briga) this.camY = this.gira(this.camY, Math.atan2(this.dir.x, this.dir.z), dt * 2); const arr = /tras|frente|rola|pousa|agua/.test(this.est), D = this.briga ? 5.6 : arr ? 6.8 : 5.4, a = this.camY, d = V3(Math.sin(a), 0, Math.cos(a)), r = V3(-d.z, 0, d.x), H = Math.sin(this.camP) * D, B = Math.cos(this.camP) * D, s = arr ? .95 : this.briga ? .8 : .5;
+      pos.copy(P).addScaledVector(d, -B).addScaledVector(r, s).add(V3(0, 1.75 + H, 0)); olha.copy(P).addScaledVector(d, 5).addScaledVector(r, s * .8).add(V3(0, 1.55 - this.camP * 1.2, 0)); if (this.briga) { const q = this.briga.px.p; const ar = this.briga.modo === 'salto'; olha.lerp(V3(q.x, Math.max(0, q.y), q.z), ar ? .7 : .42); fov = (retrato ? 66 : 54) - Math.min(14, this.briga.D * .7 || 0) - (ar ? 14 : 0); k = ar ? 6 : 4; } else fov = retrato ? 66 : 54;
+    }
+    pos.y = Math.max(pos.y, Math.max(m.alt(pos.x, pos.z), 0) + .55); if (this.corta) { c.copy(pos); t.copy(olha); this.cam.fov = fov; this.corta = false; } const e = 1 - Math.exp(-dt * k); c.lerp(pos, e); t.lerp(olha, e); this.cam.position.copy(c); this.cam.lookAt(t); const nf = mix(this.cam.fov, fov, e); if (Math.abs(nf - this.cam.fov) > .001) this.cam.fov = nf; this.cam.updateProjectionMatrix();
+  }
+
+  /* ---------- telas ---------- */
+  fala(t, tipo = '', s = 2.3) { if (this.demo) return; const e = $('#fala'); e.textContent = t; e.className = 'on ' + tipo; clearTimeout(this.fT); this.fT = setTimeout(() => e.className = tipo, s * 1000); }
+  hud() {
+    if (this.demo) return; const e = this.est, r = $('#relogio'), cast = /tras|frente/.test(e); r.classList.toggle('on', cast || (e === 'andar' && this.salvo.aula < 1)); const a = this.pescador.teta; $('#agulha').setAttribute('transform', `rotate(${(a * 180 / Math.PI - 90).toFixed(1)} 100 104)`);
+    if (cast) { const p = this.t / this.Tu, tr = e === 'tras', q = lim(p, 0, 1.25), A = (tr ? mix(-50, 50, q) : mix(50, -50, q)) * Math.PI / 180, b = $('#bolinha'); b.setAttribute('cx', 100 + Math.sin(A) * 84); b.setAttribute('cy', 104 - Math.cos(A) * 84); const n = this.nota(this.t), z = n === 1 ? 'ja' : n === .7 ? 'quase' : this.t > this.Tu ? 'tarde' : ''; r.dataset.z = z; r.dataset.l = tr ? 'tras' : 'frente'; $('#relTxt').textContent = tr ? (z === 'ja' ? 'Solte!' : z === 'tarde' ? 'Solte logo' : 'Espere a linha abrir atrás') : (z === 'ja' ? 'Segure de novo ou deixe pousar' : 'Linha abrindo à frente'); } else { r.dataset.z = ''; $('#relTxt').textContent = 'Entre 10 e 2 horas'; }
+    $('#metros').textContent = e === 'andar' ? '' : `${Math.round(this.briga ? this.briga.D : this.linha.L)} m de linha`; const b = this.briga;
+    if (b) { $('#tenB').style.width = lim(b.ten, 0, 1) * 100 + '%'; $('#tensao').dataset.n = b.ten > .9 ? 'alto' : b.ten < .13 ? 'baixo' : b.ten > .7 ? 'medio' : 'bom'; $('#enB').style.width = b.en * 100 + '%'; $('#bNome').textContent = b.px.f.nome; $('#bSeta').style.transform = b.modo === 'salto' ? 'rotate(-90deg)' : b.dirTela > 0 ? '' : 'rotate(180deg)'; $('#bAcao').textContent = b.modo === 'salto' ? (TOQUE ? 'Saltou: manche para a frente' : 'Saltou: segure W') : b.modo === 'corre' ? `Corre para a ${b.dirTela > 0 ? 'direita' : 'esquerda'}: ${b.contra > 0 ? 'boa pressão' : 'incline ao contrário'}` : 'Descansando: recolha'; }
+    this.arvT = (this.arvT || 0) - 1; if (this.arvT < 0) { this.arvT = 12; $('#arvore').hidden = !(/andar|agua|tras|frente/.test(e) && this.arvoreAtras(Math.max(9, e === 'andar' ? 9 : this.linha.L))); } const d = this.dica(); if (d !== this.dT) { this.dT = d; $('#dica').innerHTML = d; }
+  }
+  dica() {
+    const K = t => `<kbd>${t}</kbd>`, P = TOQUE ? K('Puxar') : K('Espaço'), A = TOQUE ? K('Arremessar') : K('Clique'); const e = this.est, m = this.mosca;
+    if (e === 'andar') return `${TOQUE ? 'Manche para andar' : K('W A S D') + ' andar'} <i></i> ${TOQUE ? 'arraste para mirar' : 'mouse mira'} <i></i> segure ${A} para levar a linha atrás`;
+    if (e === 'tras' || e === 'frente') return `Solte quando a linha abrir atrás <i></i> segure de novo à frente para ganhar distância <i></i> ${P} no meio do movimento: dupla tração`;
+    if (e === 'agua') return (m.acao === 'deriva' ? `Deixe a mosca derivar quieta <i></i> ${TOQUE ? K('Corrigir') : K('Q') + K('E')} corrige a linha` : m.acao === 'estalo' ? `${P} um estalo, espere dois segundos, repita` : `${P} puxadas curtas e ritmadas`) + ` <i></i> segure ${A} para rearremessar`;
+    if (e === 'briga') return `${P} recolhe quando ele descansa <i></i> ${TOQUE ? 'manche' : K('A') + K('D')} inclina a vara <i></i> ${TOQUE ? 'para a frente' : K('W')} abaixa no salto`; return '';
+  }
+  tela(n) { for (const e of $$('.painel')) e.hidden = e.id !== n; this.parado = !!n && !this.demo; $('#veu').hidden = !n; if (n) { const b = $(`#${n} button, #${n} [tabindex]`); b?.focus({ preventScroll: true }); } this.k = {}; this.ptr.baixo = false; }
+  caixa() {
+    const L = this.L, atrai = m => Object.keys(L.peixes).filter(e => (PEIXES[e].come[m.id] || 0) >= .65); $('#moscas').innerHTML = [...MOSCAS].sort((a, b) => atrai(b).length - atrai(a).length).map(m => { const bons = atrai(m).map(e => PEIXES[e].nome); return `<button data-m="${m.id}" aria-pressed="${m.id === this.mosca.id}"><span class="im"></span><b>${esc(m.nome)}</b><small>${esc(m.tipo)} ${esc(m.anzol)}, ${{ deriva: 'à deriva', puxar: 'em puxadas', estalo: 'em estalos' }[m.acao]}</small><span class="t">${esc(m.txt)}</span><span class="b">${bons.length ? 'Aqui atrai: ' + esc(bons.join(', ')) : 'Pouco interesse neste lugar'}</span></button>`; }).join('');
+    $$('#moscas button').forEach(b => { b.querySelector('.im').append(desenhaMosca(b.dataset.m)); b.onclick = () => { this.poeMosca(b.dataset.m); this.salva(); if (this.est !== 'andar' && this.est !== 'briga') this.recolhe(); this.som('botao'); this.tela(null); this.fala(`${this.mosca.nome} no líder`, 'ok'); }; }); this.tela('pCaixa');
+  }
+  album() {
+    const a = this.salvo.album, ids = Object.keys(PEIXES).sort((x, y) => !!a[y] - !!a[x]), n = ids.filter(i => a[i]).length; $('#albRes').textContent = `${n} de ${ids.length} espécies, ${this.salvo.total} ${this.salvo.total === 1 ? 'peixe solto' : 'peixes soltos'}`;
+    $('#peixes').innerHTML = ids.map(i => { const f = PEIXES[i], r = a[i], on = LUGARES.filter(l => l.peixes[i]).map(l => l.nome).join(' e '), mo = MOSCAS.filter(m => (f.come[m.id] || 0) >= .8).map(m => m.nome).join(', '); return `<li class="${r ? '' : 'falta'}"><span class="im" data-i="${i}"></span><b>${esc(f.nome)}</b><em>${esc(f.cient)}</em>${r ? `<strong>${peso(r.kg)}, ${Math.round(r.cm)} cm</strong><small>${r.n} ${r.n === 1 ? 'captura' : 'capturas'}, recorde com ${esc(MOSCA(r.mosca)?.nome || '')}</small>` : `<small>${esc(on)}. Tente ${esc(mo)}</small>`}</li>`; }).join('');
+    this.tela('pAlbum'); this.fotos = this.fotos || {}; const fila = $$('#peixes .im'), vai = () => { const e = fila.shift(); if (!e || $('#pAlbum').hidden) return; const i = e.dataset.i; this.fotos[i] = this.fotos[i] || fotoPeixe(this.pintor.r, i); e.append(this.fotos[i]); requestAnimationFrame(vai); }; vai();
+  }
+  cartazes() { $('#lugares').innerHTML = LUGARES.map(l => { const f = this.salvo.feitos[l.id] || []; return `<button data-l="${l.id}"><img src="img/${l.id}.jpg" alt="" width="480" height="640" draggable="false"><span><b>${esc(l.nome)}</b><small>${esc(l.regiao)}</small><small class="px">${Object.keys(l.peixes).map(e => esc(PEIXES[e].nome.replace(/ \(.*/, ''))).join(', ')}</small><span class="est" aria-label="${f.filter(Boolean).length} de 3 desafios">${[0, 1, 2].map(i => `<i class="${f[i] ? 'ok' : ''}"></i>`).join('')}</span></span></button>`; }).join(''); $$('#lugares button').forEach(b => b.onclick = () => this.comeca(b.dataset.l)); }
+  desafios() { const f = this.salvo.feitos[this.L.id] || []; $('#listaDes').innerHTML = this.L.desafios.map(([t], i) => `<li class="${f[i] ? 'ok' : ''}">${esc(t)}</li>`).join(''); }
+  comeca(id) { this.somx.inicia(); $('#carrega').hidden = false; $('#carregaTxt').textContent = 'Montando ' + LUGARES.find(l => l.id === id).nome; this.salvo.ultimo = id; this.salva(); setTimeout(() => { this.abre(id, false); $('#menu').hidden = true; $('#hud').hidden = false; $('#hud').className = TOQUE ? 'toque' : ''; this.tela(null); this.passo(.016); this.pintor.pinta(this.mundo, this.cam); $('#carrega').hidden = true; if (!this.salvo.total && this.salvo.aula < 1) this.tela('pAjuda'); }, 60); }
+  menu() { $('#carrega').hidden = false; $('#carregaTxt').textContent = 'Voltando à margem'; setTimeout(() => { this.fimBriga(); this.abre(this.salvo.ultimo, true); $('#hud').hidden = true; $('#foto').hidden = true; $('#batida').classList.remove('on'); this.cartazes(); $('#menu').hidden = false; this.tela(null); $('#carrega').hidden = true; }, 60); }
+
+  liga() {
+    const cv = $('#tela'), tam = () => { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.pintor.tamanho(w, h); }; addEventListener('resize', tam); this.tam = tam; if (this.salvo.leve) this.pintor.qualidade(3); tam();
+    const jogando = () => !this.demo && !this.parado;
+    addEventListener('keydown', e => {
+      if (e.code === 'Escape') { if (this.demo) return this.tela(null); if (!$('#foto').hidden) return; const ab = $$('.painel').some(p => !p.hidden); this.desafios(); return this.tela(ab ? null : 'pPausa'); } if (!jogando() || !$('#foto').hidden) return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code !== 'Space') document.activeElement?.blur?.(); this.k[e.code] = true;
+      if (e.code === 'Space') { document.activeElement?.blur?.(); this.repT = -.2; this.puxa(); } if (e.code === 'KeyR') this.rolado(); if (e.code === 'KeyQ') this.corrige(-1); if (e.code === 'KeyE') this.corrige(1); if (e.code === 'KeyF' && this.est !== 'briga') this.caixa(); if (e.code === 'KeyV') { this.oculos = !this.oculos; this.fala(this.oculos ? 'Óculos polarizados: menos reflexo, mais peixe' : 'Sem óculos polarizados'); } if (e.code === 'KeyC' && this.est === 'agua') this.recolhe();
+    });
+    addEventListener('keyup', e => { this.k[e.code] = false; }); addEventListener('blur', () => { this.k = {}; this.ptr.baixo = false; if (this.est === 'tras' && !this.demo) this.larga(); });
+    const pos = e => { this.ptr.x = e.clientX / innerWidth * 2 - 1; this.ptr.y = 1 - e.clientY / innerHeight * 2; this.ptr.dentro = true; }; let arrasta = null;
+    cv.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('mouseleave', () => this.ptr.dentro = false);
+    cv.addEventListener('pointerdown', e => { if (!jogando()) return; pega(cv, e); pos(e); if (e.pointerType === 'touch' || e.button === 2) arrasta = { id: e.pointerId, x: e.clientX, y: e.clientY }; else if (e.button === 0) { this.ptr.baixo = true; this.aperta(); } });
+    addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pos(e); if (arrasta && arrasta.id === e.pointerId) { this.camY -= (e.clientX - arrasta.x) * .005; this.camP = lim(this.camP + (e.clientY - arrasta.y) * .003, .04, .85); arrasta.x = e.clientX; arrasta.y = e.clientY; } });
+    const fim = e => { if (arrasta?.id === e.pointerId) arrasta = null; else if (e.pointerType !== 'touch' && e.button === 0 && this.ptr.baixo) { this.ptr.baixo = false; if (!this.demo) this.larga(); } }; addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+    // toque
+    const ma = $('#manche'), pi = ma.firstElementChild; let mi = null; const mv = e => { if (e.pointerId !== mi) return; const r = ma.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); this.manche = { x: x / l, y: y / l }; pi.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; }; ma.addEventListener('pointerdown', e => { mi = e.pointerId; pega(ma, e); mv(e); }); ma.addEventListener('pointermove', mv); const ms = () => { mi = null; this.manche = { x: 0, y: 0 }; pi.style.transform = ''; }; ma.addEventListener('pointerup', ms); ma.addEventListener('pointercancel', ms);
+    const seg = (q, d, u) => { const b = $(q); b.addEventListener('pointerdown', e => { e.preventDefault(); if (!jogando()) return; pega(b, e); d(); }); b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('contextmenu', e => e.preventDefault()); }; seg('#tArr', () => { this.aperta(); }, () => this.larga()); seg('#tPux', () => { this.k.puxar = true; this.repT = -.2; this.puxa(); }, () => { this.k.puxar = false; }); seg('#tRol', () => this.rolado(), () => { }); seg('#tCor', () => this.corrige(1), () => { });
+    // botões
+    const cl = (q, f) => $(q).addEventListener('click', () => { this.somx.inicia(); this.somx.toca('botao'); f(); }); cl('#bMosca', () => this.est !== 'briga' && this.est !== 'foto' && this.caixa()); cl('#bPausa', () => { this.desafios(); this.tela('pPausa'); }); cl('#soltar', () => this.soltaPeixe()); cl('#bAlbum', () => this.album()); cl('#bAlbum2', () => this.album()); cl('#bAjuda', () => this.tela('pAjuda')); cl('#bAjuda2', () => this.tela('pAjuda')); cl('#bMenu', () => this.menu()); cl('#bCont', () => this.tela(null)); $$('.fecha').forEach(b => b.addEventListener('click', () => { this.somx.toca('botao'); this.tela(null); }));
+    const lig = (q, c, f) => { const b = $(q), v = () => { b.setAttribute('aria-pressed', !!this.salvo[c]); }; v(); b.addEventListener('click', () => { this.somx.inicia(); this.salvo[c] = !this.salvo[c]; f(this.salvo[c]); v(); this.salva(); }); }; lig('#cLev', 'leve', v => { this.pintor.qualidade(v ? 3 : 0); this.fps = []; tam(); }); lig('#cSom', 'som', v => this.somx.ligar(v)); lig('#cMus', 'musica', v => this.somx.ligarMusica(v)); $$('[data-traje]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.traje === this.salvo.traje); b.onclick = () => { this.salvo.traje = b.dataset.traje; this.salva(); $$('[data-traje]').forEach(x => x.setAttribute('aria-pressed', x === b)); const o = this.pescador, n = new Pescador(this.mundo, TRAJES[this.salvo.traje]); n.p.copy(o.p); n.yaw = o.yaw; o.remove(); this.pescador = n; }; });
+    let ant = performance.now(); const quadro = agora => { requestAnimationFrame(quadro); const bruto = agora - ant; ant = agora; const dt = Math.min(.04, bruto / 1000); if (!this.mundo || this.manual || !$('#pAlbum').hidden) return; if (!this.parado) this.passo(dt); this.hud(); this.pintor.pinta(this.mundo, this.cam); if (bruto < 200) this.fps.push(bruto); if (this.fps.length > 110) { const m = this.fps.sort((a, b) => a - b)[60]; this.fps = []; this.ms = m; if (m > 24 && this.pintor.nivel < 3 && document.visibilityState === 'visible' && !this.parado) { this.pintor.qualidade(this.pintor.nivel + 1); tam(); } } }; requestAnimationFrame(quadro);
+  }
+}
+
+const jogo = window.JOGO = new Jogo();
+setTimeout(() => { try { jogo.liga(); jogo.abre(jogo.salvo.ultimo, true); jogo.cartazes(); $('#menu').hidden = false; $('#carrega').hidden = true; } catch (e) { console.error(e); $('#carregaTxt').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL 2). Tente no Chrome, Edge ou Firefox atualizados.'; $('#carrega').classList.add('erro'); } }, 30);
