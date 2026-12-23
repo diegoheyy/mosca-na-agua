@@ -90,6 +90,11 @@ h1{font-size:clamp(44px,7.4vw,92px);letter-spacing:-.015em;text-shadow:0 3px 0 #
 @media(max-height:620px){#menu header p{display:none}#menu .linha{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.risco #tensao,.toque .bs button{animation:none!important}}
 
+/* etiqueta do peixe à vista */
+#mira{left:0;top:0;display:grid;justify-items:center;line-height:1.15;padding:5px 12px 6px;border-radius:12px;background:#0b2b2fb8;font-size:13px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .2s,background .2s;pointer-events:none}#mira b{font:400 15px/1.1 var(--titulo)}
+#mira::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid #0000;border-bottom:0;border-top-color:#0b2b2fb8}
+#mira.on{opacity:1}#lugar.nova~#mira{opacity:0}#mira.ja{background:#fff;color:var(--tinta)}#mira.ja::after{border-top-color:#fff}#mira.viu{background:var(--fly);color:var(--tinta)}#mira.viu::after{border-top-color:var(--fly)}
+
 /* ---------- celular: polegares nos cantos, centro livre ---------- */
 :root{--e:max(14px,env(safe-area-inset-left));--d:max(14px,env(safe-area-inset-right));--c:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom))}
 .tq,.tq body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -136,7 +141,7 @@ h1{font-size:clamp(44px,7.4vw,92px);letter-spacing:-.015em;text-shadow:0 3px 0 #
 @media(max-height:520px){
 /* jogo deitado */
 .toque #tensao{top:var(--c);width:min(430px,calc(100vw - 150px - var(--e) - var(--d)))}
-.toque :is(#fala,#dica){top:var(--c);max-width:calc(100vw - 390px)}.toque.briga #fala{top:calc(var(--c) + 84px);max-width:60vw}
+.toque :is(#fala,#dica){top:var(--c);max-width:calc(100vw - 480px)}.toque.briga #fala{top:calc(var(--c) + 84px);max-width:60vw}
 .toque #relogio{left:59%;width:128px;margin-left:-64px;bottom:max(8px,env(safe-area-inset-bottom))}.toque #arvore{left:auto;transform:none;right:var(--d);bottom:auto;top:calc(var(--c) + 54px)}
 .toque #batida{top:24%}
 /* menu deitado: tudo numa tela */

@@ -9,7 +9,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <canvas id="tela" aria-label="Cenário do jogo"></canvas>
@@ -31,6 +31,7 @@
   <div id="lugar"><b id="nomeLugar"></b><span id="regiao"></span></div>
   <button id="bPausa" class="bt claro" aria-label="Pausar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
   <div id="fala" role="status" aria-live="polite"></div>
+  <div id="mira" aria-hidden="true"><b></b><span></span></div>
   <div id="batida"><b id="batidaTxt"></b><kbd id="batidaTecla"></kbd></div>
   <div id="arvore" hidden>Árvore atrás: <span class="so-mouse"><kbd>R</kbd></span> roll cast</div>
   <div id="relogio" aria-hidden="true">
@@ -82,8 +83,10 @@
         <div><dt><kbd>V</kbd></dt><dd>óculos polarizados, para ver os peixes</dd></div>
         <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>caixa de moscas; recolher tudo</dd></div>
       </dl>
+      <h3>Pesca no visual</h3>
+      <p>Os peixes nadam em cardume e a etiqueta mostra qual está na mira. Quando ela fica branca, ele está ao alcance: solte e a mosca pousa à frente dele. Em cima, assusta. Chegue devagar, porque passo rápido espanta o grupo.</p>
       <h3>Fisgada e briga</h3>
-      <p>Truta, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, solte quando ele correr, recolha quando descansar, incline a vara para o lado contrário e abaixe <span class="so-mouse">com <kbd>W</kbd></span><span class="so-toque">empurrando o manche para cima</span> nos saltos.</p>
+      <p>Truta, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, solte quando ele correr, recolha quando descansar, incline a vara para o lado contrário e abaixe <span class="so-mouse">com <kbd>W</kbd></span><span class="so-toque">empurrando o manche para cima</span> nos saltos. Quando ele cansar, o puçá sai das costas e faz o resto.</p>
     </div>
   </div></section>
 <section id="pPausa" class="painel menor" hidden aria-label="Pausa"><header><h2>Pausa</h2><button id="bCont" class="bt">Continuar</button></header>
@@ -93,12 +96,12 @@
 <div id="carrega"><b>Mosca n'Água</b><span id="carregaTxt">Montando a margem</span></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/dados.js?v=2"></script>
-<script src="js/mundo.js?v=2"></script>
-<script src="js/peixes.js?v=2"></script>
-<script src="js/pescador.js?v=2"></script>
-<script src="js/arte.js?v=2"></script>
-<script src="js/som.js?v=2"></script>
-<script src="js/jogo.js?v=2"></script>
+<script src="js/dados.js?v=3"></script>
+<script src="js/mundo.js?v=3"></script>
+<script src="js/peixes.js?v=3"></script>
+<script src="js/pescador.js?v=3"></script>
+<script src="js/arte.js?v=3"></script>
+<script src="js/som.js?v=3"></script>
+<script src="js/jogo.js?v=3"></script>
 </body>
 </html>

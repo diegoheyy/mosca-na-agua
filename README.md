@@ -18,6 +18,8 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | F | caixa de moscas |
 | Esc | pausa |
 
+**Pesca no visual:** os peixes nadam em cardume. Chegue devagar, mire no que tem a etiqueta e pouse a mosca à frente dele.
+
 No celular, jogue deitado: polegar esquerdo anda (o manche nasce onde você tocar) e o direito arremessa, puxa e recolhe.
 
 Feito com [Three.js](https://threejs.org) (licença MIT), incluído em `lib/`.
