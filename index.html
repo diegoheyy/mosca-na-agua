@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mosca n'Água</title>
-<meta name="claude:search" content="Jogo 3D de pesca com mosca (fly fishing) em português, com quatro lagos e duas praias do Brasil e da Patagônia. O jogador anda pela margem, faz o arremesso clássico de fly com falsos arremessos, roll cast e dupla tração, escolhe a mosca e briga com 23 espécies, como truta, tucunaré, dourado e tarpon. Visual ilustrado de baixo polígono com água refletindo o cenário. Simulador de pescaria, pesque e solte.">
+<meta name="claude:search" content="Jogo 3D de pesca com mosca (fly fishing) em português, com cinco lagos e duas praias do Brasil e da Patagônia, incluindo um pesqueiro com ceva de ração. O jogador anda pela margem, faz o arremesso clássico de fly com falsos arremessos, roll cast e dupla tração, escolhe a mosca e briga com 26 espécies, como truta, tucunaré, tilápia, carpa, dourado e tarpon. Visual ilustrado de baixo polígono com água refletindo o cenário. Simulador de pescaria, pesque e solte.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mosca n'Água"><meta name="theme-color" content="#0d383d">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <canvas id="tela" aria-label="Cenário do jogo"></canvas>
@@ -17,7 +17,7 @@
 <main id="menu" hidden>
   <header>
     <h1>Mosca n'Água</h1>
-    <p>Quatro lagos, duas praias e 23 peixes. Leve a linha atrás, espere o laço abrir e pouse a mosca sem barulho.</p>
+    <p>Cinco lagos, duas praias e 26 peixes. Leve a linha atrás, espere o laço abrir e pouse a mosca sem barulho.</p>
     <div class="linha">
       <button id="bAjuda2" class="bt claro">Como arremessar</button>
       <button id="bAlbum" class="bt claro">Álbum de peixes</button>
@@ -28,6 +28,7 @@
 </main>
 
 <div id="hud" hidden>
+  <div id="cine" aria-hidden="true"><i></i></div>
   <div id="lugar"><b id="nomeLugar"></b><span id="regiao"></span></div>
   <button id="bPausa" class="bt claro" aria-label="Pausar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
   <div id="fala" role="status" aria-live="polite"></div>
@@ -44,7 +45,7 @@
   <button id="bMosca"><span id="moscaImg"></span><span class="tx"><b id="moscaNome"></b><small id="moscaTipo"></small><small>Caixa de moscas <kbd class="so-mouse">F</kbd></small></span></button>
   <div id="metros"></div>
   <div id="dica"></div>
-  <div id="ctoque"><div id="manche" aria-label="Manche"><i></i></div><div class="bs"><button id="tCor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-12 13-12 16-3M19.5 8v6.500h-6.300"/></svg><span>Corrigir</span></button><button id="tRol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h9a7 7 0 1 0-7-7c0 4 4 6 7 3"/></svg><span>Roll</span></button><button id="tPux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M6 11.500l6 6 6-6M6 21h12"/></svg><span id="tPuxT">Puxar</span></button><button id="tArr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 14 8M14 8c2-6 8-5 7-1-.8 3.300-6 3-10 2.500"/></svg><span id="tArrT">Arremessar</span></button></div></div>
+  <div id="ctoque"><div id="manche" aria-label="Manche"><i></i></div><div class="bs"><button id="tCev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-2 9H6zM8 7v.1M12 4v.1M16 7v.1"/></svg><span>Cevar</span></button><button id="tCor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-12 13-12 16-3M19.5 8v6.500h-6.300"/></svg><span>Corrigir</span></button><button id="tRol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h9a7 7 0 1 0-7-7c0 4 4 6 7 3"/></svg><span id="tRolT">Roll</span></button><button id="tPux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M6 11.500l6 6 6-6M6 21h12"/></svg><span id="tPuxT">Puxar</span></button><button id="tArr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 14 8M14 8c2-6 8-5 7-1-.8 3.300-6 3-10 2.500"/></svg><span id="tArrT">Arremessar</span></button></div></div>
 </div>
 
 <section id="foto" hidden aria-labelledby="fNome">
@@ -71,37 +72,45 @@
         <div><dt><kbd>Esquerda</kbd></dt><dd>toque e deslize para andar; no arremesso, muda a direção</dd></div>
         <div><dt><kbd>Direita</kbd></dt><dd>deslize no cenário para girar a câmera e mirar</dd></div>
         <div><dt><kbd>Puxar</kbd></dt><dd>puxada de linha (strip); no arremesso, dupla tração</dd></div>
-        <div><dt><kbd>Roll</kbd></dt><dd>arremesso sem levar a linha atrás, para fugir das árvores</dd></div>
+        <div><dt><kbd>Roll</kbd></dt><dd>roll cast, para fugir das árvores: segure até a barriga da linha formar atrás e solte</dd></div>
         <div><dt><kbd>Corrigir</kbd></dt><dd>ajeita a linha quando o vento arrasta a mosca</dd></div>
+        <div><dt><kbd>Cevar</kbd></dt><dd>joga ração na água (só no pesqueiro)</dd></div>
       </dl>
       <dl class="teclas so-mouse">
         <div><dt><kbd>W A S D</kbd></dt><dd>andar e entrar na água; <kbd>Shift</kbd> corre</dd></div>
         <div><dt><kbd>Mouse</kbd></dt><dd>mira; botão direito arrastado gira a câmera</dd></div>
         <div><dt><kbd>Espaço</kbd></dt><dd>puxada de linha (strip); no arremesso, dupla tração</dd></div>
-        <div><dt><kbd>R</kbd></dt><dd>roll cast, sem levar a linha atrás</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>roll cast: segure até a barriga da linha formar atrás e solte</dd></div>
         <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>corrigir a linha (mending) contra o vento</dd></div>
+        <div><dt><kbd>G</kbd></dt><dd>jogar ração na água (só no pesqueiro)</dd></div>
         <div><dt><kbd>V</kbd></dt><dd>óculos polarizados, para ver os peixes</dd></div>
         <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>caixa de moscas; recolher tudo</dd></div>
       </dl>
       <h3>Pesca no visual</h3>
       <p>Os peixes nadam em cardume e a etiqueta mostra qual está na mira. Quando ela fica branca, ele está ao alcance: solte e a mosca pousa à frente dele. Em cima, assusta. Chegue devagar, porque passo rápido espanta o grupo.</p>
+      <h3>Ceva no pesqueiro</h3>
+      <p>Jogue um punhado de ração, espere tilápias e carpas subirem para comer e pouse a mosca Ração no meio delas.</p>
       <h3>Fisgada e briga</h3>
-      <p>Truta, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, solte quando ele correr, recolha quando descansar, incline a vara para o lado contrário e abaixe <span class="so-mouse">com <kbd>W</kbd></span><span class="so-toque">empurrando o manche para cima</span> nos saltos. Quando ele cansar, o puçá sai das costas e faz o resto.</p>
+      <p>Truta, tilápia, carpa, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, solte quando ele correr, recolha quando descansar, incline a vara para o lado contrário e abaixe <span class="so-mouse">com <kbd>W</kbd></span><span class="so-toque">empurrando o manche para cima</span> só nos saltos: com a vara baixa ele não cansa e a linha arrebenta. No fim entra o puçá, mas ele ainda pode escapar.</p>
     </div>
   </div></section>
 <section id="pPausa" class="painel menor" hidden aria-label="Pausa"><header><h2>Pausa</h2><button id="bCont" class="bt">Continuar</button></header>
   <h3>Desafios deste lugar</h3><ul id="listaDes" class="des"></ul>
-  <div class="linha"><button id="bMenu" class="bt claro">Trocar de lugar</button><button id="bAlbum2" class="bt claro">Álbum</button><button id="bAjuda" class="bt claro">Como arremessar</button><button id="cSom" class="bt claro liga">Som</button><button id="cMus" class="bt claro liga">Violão</button><button id="cTela" class="bt claro liga" hidden>Tela cheia</button><button id="cLev" class="bt claro liga">Gráficos leves</button></div></section>
+  <div class="linha"><button id="bMenu" class="bt claro">Trocar de lugar</button><button id="bAlbum2" class="bt claro">Álbum</button><button id="bAjuda" class="bt claro">Como arremessar</button><button id="cSom" class="bt claro liga">Som</button><button id="cMus" class="bt claro liga">Música</button><button id="cTela" class="bt claro liga" hidden>Tela cheia</button><button id="cLev" class="bt claro liga">Gráficos leves</button></div></section>
 
 <div id="carrega"><b>Mosca n'Água</b><span id="carregaTxt">Montando a margem</span></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/dados.js?v=3"></script>
-<script src="js/mundo.js?v=3"></script>
-<script src="js/peixes.js?v=3"></script>
-<script src="js/pescador.js?v=3"></script>
-<script src="js/arte.js?v=3"></script>
-<script src="js/som.js?v=3"></script>
-<script src="js/jogo.js?v=3"></script>
+<script src="js/dados.js?v=4"></script>
+<script src="js/mundo.js?v=4"></script>
+<script src="js/peixes.js?v=4"></script>
+<script src="js/pescador.js?v=4"></script>
+<script src="js/arte.js?v=4"></script>
+<script src="js/trilha.js?v=4"></script>
+<script src="js/som.js?v=4"></script>
+<script src="js/ceva.js?v=4"></script>
+<script src="js/cenas.js?v=4"></script>
+<script src="js/clipe.js?v=4"></script>
+<script src="js/jogo.js?v=4"></script>
 </body>
 </html>

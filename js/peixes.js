@@ -63,7 +63,7 @@ function geoPeixe(id) {
     const u = .215, w = f.larg * (perfil(f.dorso, u) + perfil(f.ventre, u)) * .5, y = -perfil(f.ventre, u) * .3, P = f.peit;
     faixa(6, t => [s * w * .93, y + (t - .5) * .028, z(u) - t * .008], t => [s * (w * .93 + P * .55 * (1 - t * .3)), y - .012 - P * .32 * (t * 1.2 + .1), z(u) - P * (1.05 - t * .55)], 1);
     const u2 = f.larg > .5 || f.adip ? .5 : .33, y2 = -perfil(f.ventre, u2) * .93; faixa(5, t => [s * .014, y2, z(u2) - t * .025], t => [s * .045, y2 - .055 * (1 - t * .5), z(u2) - .03 - t * .02], 1);
-    if (f.barbilhao) faixa(3, t => [s * .006, -.004, .5 - t * .004], t => [s * .02, .03 + t * .004, .58], 0);
+    if (f.barbilhao) faixa(3, t => [s * .006, -.004, .5 - t * .004], f.barbilhao === 2 ? t => [s * .03, -.05 + t * .004, .485] : t => [s * .02, .03 + t * .004, .58], 0);
   }
   if (f.presas) for (const s of [-1, 1]) { const a = v(s * .012, -.004, .465, .5, .999, 3), b = v(s * .012, -.004, .452, .5, .999, 3), c = v(s * .013, .045, .462, .5, .999, 3); idx.push(a, b, c); }
   const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); g.computeVertexNormals();
@@ -105,8 +105,8 @@ function vultoPeixe(G, id, mundo) {
 const comprimento = (id, kg) => Math.cbrt(kg * 1e5 / PEIXES[id].k); // cm
 
 /* ---------- comportamento ---------- */
-const JUNTOS = { lambari: 4, arcoiris: 3, bass: 1, traira: 1, marrom: 2, fontinalis: 2, salmao: 2, borboleta: 3, acu: 2, aruana: 2, cachorra: 1, piraputanga: 4, dourado: 3, pacu: 3, piranha: 4, ubarana: 3, permit: 2, tarpon: 2, flecha: 2, anchova: 5, peva: 2, xareu: 3, olhete: 2 };
-const FUNDO = /ubarana|permit|traira|pacu|peva/, FOCINHA = /ubarana|permit/;
+const JUNTOS = { lambari: 4, arcoiris: 3, bass: 1, traira: 1, marrom: 2, fontinalis: 2, salmao: 2, borboleta: 3, acu: 2, aruana: 2, cachorra: 1, piraputanga: 4, dourado: 3, pacu: 3, piranha: 4, tilapia: 5, carpa: 3, douradao: 2, ubarana: 3, permit: 2, tarpon: 2, flecha: 2, anchova: 5, peva: 2, xareu: 3, olhete: 2 };
+const FUNDO = /ubarana|permit|traira|pacu|peva|carpa/, FOCINHA = /ubarana|permit/;
 const LONGE = 7.5; // distância que os peixes guardam do pescador
 const volta = a => ((a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 
@@ -122,6 +122,7 @@ class Cardume {
     for (let i = 1; i <= 8; i++) { const t = i / 8, x = mix(a.x, b.x, t), z = mix(a.z, b.z, t); if (!this.fundoOk(x, z)) return false; if ((x - q.x) ** 2 + (z - q.z) ** 2 < Math.min(r * r, (a.x - q.x) ** 2 + (a.z - q.z) ** 2 - .5)) return false; } return true;
   }
   rota() {
+    const cv = this.j.ceva; if (cv?.ativa && (this.f.come.racao || 0) > .3) for (let i = 0; i < 30; i++) { const g = Math.random() * TAU, r = 1 + Math.random() * 1.7, x = cv.c.x + Math.sin(g) * r, z = cv.c.z + Math.cos(g) * r; if (!this.fundoOk(x, z) || Math.hypot(x - this.c.x, z - this.c.z) < 1.7) continue; this.alvo.set(x, 0, z); this.t = 7; this.perto = true; this.passadas = 0; this.pressa = this.c.distanceTo(cv.c) > 5 ? 1 : 0; return true; }
     const j = this.j, q = j.pescador.p, outros = j.cardumes.filter(c => c !== this && c.perto).length; this.passadas = this.perto ? this.passadas + 1 : 0; this.perto = outros < 2 || this.perto && outros < 3 && this.passadas < 4; const [a, b] = this.perto ? [9, 19] : [24, 40], o = V3(); this.t = 26; this.pressa = 0;
     for (let i = 0; i < 70; i++) { const g = Math.random() * TAU, r = a + Math.random() * (b - a) + (i > 45 ? (i - 45) * .6 : 0); o.set(q.x + Math.sin(g) * r, 0, q.z + Math.cos(g) * r); if (o.distanceTo(this.c) < 5 || !this.livre(this.c, o, q, LONGE + 1)) continue; this.alvo.copy(o); return true; }
     for (let i = 0; i < 40; i++) { const g = Math.random() * TAU, r = 3 + Math.random() * 7; o.set(this.c.x + Math.sin(g) * r, 0, this.c.z + Math.cos(g) * r); if (this.fundoOk(o.x, o.z) && o.distanceTo(q) > Math.min(LONGE, this.c.distanceTo(q))) { this.alvo.copy(o); return true; } } return false;
@@ -157,17 +158,17 @@ class Peixe {
   segue(certo) { this.est = 'segue'; this.t = 8; this.pac = 0; this.recusa = 0; this.certo = certo; this.focinha = 0; this.j.aviso('viu', this); }
   volta_(rec) { this.recusa = rec; this.est = 'nada'; this.t = 0; }
   atualiza(dt, T) {
-    const j = this.j, m = this.m, mk = j.moscaAgua, P = j.pescador.p, car = this.car; this.t -= dt; this.recusa = Math.max(0, this.recusa - dt); this.surge = Math.min(1, this.surge + dt * .7); let vel = .4, giro = 2.2, inc = 0, prof = -.42 - this.esc * .1; const fundo = m.alt(this.p.x, this.p.z), chao = fundo + this.esc * .15 + .04; if (FUNDO.test(this.id)) prof = Math.max(-1.15, chao + .06);
+    const j = this.j, m = this.m, mk = j.moscaAgua, P = j.pescador.p, car = this.car; this.t -= dt; this.recusa = Math.max(0, this.recusa - dt); if (this.sai) { this.surge -= dt * .3; if (this.surge <= 0) { this.surge = 0; return j.renova(this); } } else this.surge = Math.min(1, this.surge + dt * .7); let vel = .4, giro = 2.2, inc = 0, prof = -.42 - this.esc * .1; const fundo = m.alt(this.p.x, this.p.z), chao = fundo + this.esc * .15 + .04; if (FUNDO.test(this.id)) prof = Math.max(-1.15, chao + .06); const cv = !this.sai && this.est === 'nada' && j.ceva?.perto(this.p) ? j.ceva : null; if (cv) prof = -.24 - this.esc * .08;
     if (!j.demo && /nada|segue/.test(this.est)) { // passo pesado ou perto demais espanta; devagar, dá para chegar
       const d = Math.hypot(P.x - this.p.x, P.z - this.p.z), r = 2.6 + (m.alt(P.x, P.z) < -.05 ? j.pescador.vel * 1.5 : j.pescador.vel * .5); if (d < r && this.est !== 'segue') { this.assusta(P); j.aviso('espantou', this); }
     }
     if (this.est === 'nada') {
       car.vaga(this, this.alvo); const s = Math.sin(car.rumo), c = Math.cos(car.rumo), ao = (this.alvo.x - this.p.x) * s + (this.alvo.z - this.p.z) * c, longe = Math.hypot(this.alvo.x - this.p.x, this.alvo.z - this.p.z); vel = lim(car.vel + (longe > 2.5 ? longe * .5 : ao * .7), .06, longe > 4 ? 2.4 : 1.5) * (1 + .16 * Math.sin(T * 1.1 + this.k)); this.alvo.x += s * 1.7; this.alvo.z += c * 1.7; giro = 1.5;
-      if (this.f.sobe && Math.random() < dt * .04 && !(this.sub > 0)) this.sub = 1.1;
+      if (cv && !(this.sub > 0) && Math.random() < dt * .7) this.sub = 1.1; if (this.f.sobe && Math.random() < dt * .04 && !(this.sub > 0)) this.sub = 1.1;
       if (FOCINHA.test(this.id) && this.focinha <= 0 && car.parado && fundo > -1 && Math.random() < dt * .3) this.focinha = 2.6;
       if (this.focinha > 0) { this.focinha -= dt; inc = .75; vel = .05; prof = chao + this.esc * .24; if (Math.random() < dt * 1.6) m.anel(this.p.x - Math.sin(this.rumo) * this.esc * .3, this.p.z - Math.cos(this.rumo) * this.esc * .3, .45); }
       if (mk && mk.ok && this.recusa <= 0) {
-        const dx = mk.p.x - this.p.x, dz = mk.p.z - this.p.z, d = Math.hypot(dx, dz), g = this.gosto(mk.m), fr = Math.cos(volta(Math.atan2(dx, dz) - this.rumo)); // de frente ele vê, de costas não
+        const dx = mk.p.x - this.p.x, dz = mk.p.z - this.p.z, d = Math.hypot(dx, dz), g = this.gosto(mk.m) * (cv && mk.m.id === 'racao' ? 1.6 : 1), fr = Math.cos(volta(Math.atan2(dx, dz) - this.rumo)); // de frente ele vê, de costas não
         if (car.pressa && d < 3.5 && g > .3) { car.pressa = 0; this.segue(true); } else if (d < 4 + g * 3 && Math.random() < dt * (g * 1.3 * mk.vida + .01) * (fr > .3 ? 1.7 : fr > -.3 ? .7 : .2)) this.segue();
       }
     } else if (this.est === 'segue') {
@@ -182,13 +183,13 @@ class Peixe {
     if (this.est !== 'fisgado' && this.est !== 'foto') {
       const dif = volta(Math.atan2(this.alvo.x - this.p.x, this.alvo.z - this.p.z) - this.rumo), g = lim(dif * 1.6, -1, 1) * giro; this.gv = mix(this.gv || 0, g, Math.min(1, dt * 4)); if (this.est !== 'bateu') this.rumo += this.gv * dt; this.curva = mix(this.curva, lim(-this.gv * .28, -.55, .55), dt * 4);
       this.vel = mix(this.vel, vel, Math.min(1, dt * (this.est === 'foge' ? 7 : 2.2))); const nx = this.p.x + Math.sin(this.rumo) * this.vel * dt, nz = this.p.z + Math.cos(this.rumo) * this.vel * dt, nf = m.alt(nx, nz); if (nf < -.22 - this.esc * .1 || nf < fundo || this.est === 'segue' && nf < -.12) { this.p.x = nx; this.p.z = nz; }
-      if (this.sub > 0) { this.sub -= dt; prof = -.05 - this.esc * .04; if (this.sub <= .45 && this.sub + dt > .45) { m.anel(this.p.x, this.p.z, .8); m.respingo(this.p.x, .02, this.p.z, 5, 1); j.som('sobe', this.p); } }
+      if (this.sub > 0) { this.sub -= dt; prof = -.05 - this.esc * .04; if (this.sub <= .45 && this.sub + dt > .45) { m.anel(this.p.x, this.p.z, .8); m.respingo(this.p.x, .02, this.p.z, cv ? 12 : 5, cv ? 1.5 : 1); j.som('sobe', this.p); cv?.come(this.p); } }
       const y0 = this.p.y; this.p.y = mix(this.p.y, Math.min(-.04, Math.max(prof, chao)), Math.min(1, dt * 1.8)); this.inc = mix(this.inc, inc + lim((y0 - this.p.y) / Math.max(dt, .001) * .5, -.4, .4), dt * 3); this.g.rotation.set(this.inc, this.rumo, lim(-this.gv * .16, -.4, .4), 'YXZ');
     }
     this.pose(dt); this.g.position.copy(this.p); this.agua();
   }
   agua(chao) { // vulto, sombra no fundo e aparecimento gradual
-    const ud = this.g.userData, un = ud.un, f = chao ?? this.m.alt(this.p.x, this.p.z), h = Math.max(0, this.p.y - f), s = this.so, seco = this.est === 'foto', a = this.surge; un.uF.value = a; ud.vu.visible = !seco && a > 0; const fora = seco || this.p.y > -.03; if (fora !== ud.fora) { ud.fora = fora; ud.corpo.castShadow = fora; this.g.children.forEach(o => o !== ud.vu && o.layers.set(fora ? 0 : SEM_REFLEXO)); }
+    const ud = this.g.userData, un = ud.un, f = chao ?? this.m.alt(this.p.x, this.p.z), h = Math.max(0, this.p.y - f), s = this.so, seco = this.est === 'foto' && this.p.y > -.02, a = this.surge; un.uF.value = a; ud.vu.visible = !seco && a > 0; const fora = seco || this.p.y > -.03; if (fora !== ud.fora) { ud.fora = fora; ud.corpo.castShadow = fora; this.g.children.forEach(o => o !== ud.vu && o.layers.set(fora ? 0 : SEM_REFLEXO)); }
     for (const m of ud.mats) m.opacity = a;
     s.visible = !seco && f < -.1 && f > -2.6; if (s.visible) { const S = this.m.sol, x = this.p.x - S.x / Math.max(.35, S.y) * h * .6, z = this.p.z - S.z / Math.max(.35, S.y) * h * .6; s.position.set(x, this.m.alt(x, z) + .035, z); s.rotation.y = this.rumo; s.scale.set(this.esc * s.larg * (1 + h * .35), 1, this.esc * 1.02 * (1 + h * .12)); s.material.uniforms.a.value = .5 * a * lim(1.15 - h * .5, .2, 1); }
   }

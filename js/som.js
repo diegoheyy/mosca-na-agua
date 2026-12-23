@@ -1,4 +1,4 @@
-/* Som gerado na hora: água, vento, pássaros, linha cortando o ar, carretilha, violão. */
+/* Som gerado na hora: água, vento, pássaros, linha cortando o ar, carretilha. A música está em trilha.js. */
 class Som {
   constructor() { this.liga = true; this.musica = true; this.c = null; }
   inicia() {
@@ -6,7 +6,7 @@ class Som {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); this.m = c.createGain(); this.m.gain.value = this.liga ? .8 : 0; this.m.connect(c.destination);
     const n = c.sampleRate * 3, b = this.br = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.amb = c.createGain(); this.amb.gain.value = 1; this.amb.connect(this.m); this.mu = c.createGain(); this.mu.gain.value = this.musica ? .34 : 0; const e = c.createDelay(1), f = c.createGain(); e.delayTime.value = .38; f.gain.value = .32; this.mu.connect(this.m); this.mu.connect(e); e.connect(f); f.connect(e); f.connect(this.m);
-    if (this.tipo) this.ambiente(this.tipo); this.prox = c.currentTime + 1; this.nota = 0;
+    this.trG = c.createGain(); this.trG.gain.value = this.musica ? .44 : 0; this.trG.connect(this.m); this.tr = new Trilha(c, this.trG); if (this.tipo) this.ambiente(this.tipo);
   }
   ruido(f, q, tipo = 'bandpass') { const c = this.c, s = c.createBufferSource(), k = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.br; s.loop = true; k.type = tipo; k.frequency.value = f; k.Q.value = q; s.connect(k); k.connect(g); s.start(0, Math.random() * 2); return { s, k, g }; }
   ambiente(tipo) {
@@ -28,17 +28,15 @@ class Som {
       vitoria: () => [0, 4, 7, 12, 16].forEach((s, i) => this.corda(294 * 2 ** (s / 12), 1.1, i * .1)), bom: () => { this.tom(1046, .2, .06, 'sine', 1046); this.tom(1568, .28, .05, 'sine', 1568, .06); },
     }; S[n] && S[n]();
   }
-  quadro(giro) { // giro: velocidade da carretilha 0..1
+  quadro(giro, clima = 0, abafa = false) { // giro: velocidade da carretilha 0..1
     if (!this.c || !this.liga) return; const t = this.c.currentTime;
     if (giro > .02 && t > (this.cl || 0)) { this.cl = t + mix(.13, .021, Math.min(1, giro)); this.toca('clique', .6 + giro); }
     if (t > this.bicho) {
       const m = this.tipo; if (m === 'mar') { const f = 900 + Math.random() * 300; for (let i = 0; i < 3; i++) this.tom(f * 1.4, .24, .018, 'sawtooth', f, i * .3, this.amb); this.bicho = t + 6 + Math.random() * 11; }
       else { const f = 1900 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4), v = .012 + Math.random() * .02; for (let i = 0; i < n; i++) this.tom(f * (1 + (i % 2) * .16), .1, v, 'sine', f * (m === 'mata' ? .7 : 1.25), i * (.12 + Math.random() * .04), this.amb); this.bicho = t + 1.4 + Math.random() * 5; }
     }
-    if (this.musica && t > this.prox) { // dedilhado simples em ré, com respiros
-      const ac = [[0, 7, 12, 16], [-3, 4, 12, 16], [-7, 5, 9, 17], [-5, 2, 11, 19]], i = this.nota++, a = ac[Math.floor(i / 8) % 4], pad = [0, 2, 1, 3, 2, 1, 3, 2][i % 8]; if (Math.floor(i / 32) % 3 !== 2) { this.corda(146.8 * 2 ** (a[pad] / 12), i % 8 === 0 ? .8 : .45); if (i % 8 === 4 && Math.random() < .6) this.corda(293.7 * 2 ** ([12, 14, 16, 19, 7][Math.floor(Math.random() * 5)] / 12), .35, .02); } this.prox = Math.max(this.prox + .42, t);
-    }
+    if (this.musica) this.tr.quadro(clima, abafa);
   }
   ligar(v) { this.liga = v; if (this.c) this.m.gain.value = v ? .8 : 0; }
-  ligarMusica(v) { this.musica = v; if (this.c) this.mu.gain.value = v ? .34 : 0; }
+  ligarMusica(v) { this.musica = v; if (this.c) { this.mu.gain.value = v ? .34 : 0; this.trG.gain.value = v ? .44 : 0; } }
 }

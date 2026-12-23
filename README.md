@@ -1,6 +1,6 @@
 # Mosca n'Água
 
-Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: quatro lagos, duas praias, 23 peixes e 11 moscas.
+Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: cinco lagos (um deles pesqueiro, com ceva de ração), duas praias, 26 peixes e 12 moscas.
 
 **Jogar:** https://diegoheyy.github.io/mosca-na-agua/
 
@@ -15,6 +15,7 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | Espaço | puxar a linha, recolher na briga, dupla tração no arremesso |
 | R | roll cast |
 | Q / E | corrigir a linha na água |
+| G | jogar ração (no pesqueiro) |
 | F | caixa de moscas |
 | Esc | pausa |
 
