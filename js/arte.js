@@ -44,9 +44,13 @@ function desenhaMosca(id, w = 360, h = 230) {
   return c;
 }
 
+/* desenha uma cena com fundo transparente e devolve um canvas */
+function revela(r, cena, cam, w, h) {
+  const a = new THREE.WebGLRenderTarget(w, h, { samples: 4 }), cor = new THREE.Color(), al = r.getClearAlpha(), b = new Uint8Array(w * h * 4); r.getClearColor(cor); r.setClearColor(0, 0); r.setRenderTarget(a); r.clear(); r.render(cena, cam); r.readRenderTargetPixels(a, 0, 0, w, h, b); r.setRenderTarget(null); r.setClearColor(cor, al); a.dispose();
+  const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'), im = x.createImageData(w, h), g = v => 255 * Math.pow(v / 255, 1 / 2.2); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, d = (j * w + i) * 4, A = b[s + 3] / 255 || 1; for (let q = 0; q < 3; q++) im.data[d + q] = g(Math.min(255, b[s + q] / A)); im.data[d + 3] = b[s + 3]; } x.putImageData(im, 0, 0); return k;
+}
 /* foto do peixe de lado, renderizada do modelo 3D, para o álbum */
 function fotoPeixe(r, id, w = 420, h = 210) {
-  const c = new THREE.Scene(), p = modeloPeixe(id), cam = new THREE.OrthographicCamera(-.6, .6, .3, -.3, .1, 10); p.rotation.y = -Math.PI / 2 + .12; p.position.x = 0; p.userData.un.uA.value = .02; c.add(p, new THREE.HemisphereLight('#ffffff', '#c9d3cc', 2.6)); const l = new THREE.DirectionalLight('#fff4e0', 2.4); l.position.set(-1, 3, 4); c.add(l); cam.position.z = 4;
-  const f = PEIXES[id], alto = Math.max(...f.dorso) + Math.max(...f.ventre); p.scale.setScalar(Math.min(1.1, .44 / alto)); const a = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); const cor = new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(cor); r.setClearColor(0, 0); r.setRenderTarget(a); r.clear(); r.render(c, cam); const b = new Uint8Array(w * h * 4); r.readRenderTargetPixels(a, 0, 0, w, h, b); r.setRenderTarget(null); r.setClearColor(cor, al);
-  const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'), im = x.createImageData(w, h), g = v => 255 * Math.pow(v / 255, 1 / 2.2); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, d = (j * w + i) * 4, A = b[s + 3] / 255 || 1; for (let q = 0; q < 3; q++) im.data[d + q] = g(Math.min(255, b[s + q] / A)); im.data[d + 3] = b[s + 3]; } x.putImageData(im, 0, 0); a.dispose(); p.userData.libera(); return k;
+  const tinha = peleCache[id], c = new THREE.Scene(), p = modeloPeixe(id), cam = new THREE.OrthographicCamera(-.6, .6, .3, -.3, .1, 10); p.rotation.y = -Math.PI / 2 + .12; p.position.x = 0; p.userData.un.uA.value = .02; c.add(p, new THREE.HemisphereLight('#ffffff', '#c9d3cc', 2.6)); const l = new THREE.DirectionalLight('#fff4e0', 2.4); l.position.set(-1, 3, 4); c.add(l); cam.position.z = 4;
+  const gp = p.userData.corpo.geometry; gp.computeBoundingBox(); const bb = gp.boundingBox, alto = bb.max.y - bb.min.y; p.scale.setScalar(Math.min(1.1, .56 / alto)); p.position.y = -(bb.max.y + bb.min.y) / 2 * p.scale.y; const k = revela(r, c, cam, w, h); p.userData.libera(); if (!tinha) { peleCache[id].dispose(); delete peleCache[id]; } return k; // a pele de quem não está neste lugar não fica na memória
 }

@@ -1,6 +1,6 @@
 /* Cenas do fim da pescaria: a puçada e as várias formas de soltar o peixe.
    Os métodos de PUCA_E_SOLTURA entram na classe Jogo (ver o fim de jogo.js). */
-const PEITO = V3(0, 1.2, .43), DENTES = /traira|piranha|cachorra|anchova|dourad/;
+const PEITO = V3(0, 1.2, .43), DENTES = /traira|piranha|cachorra|anchova|dourad|barracuda/;
 const pulso = (t, a, b) => t < a || t > b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
 
 /* soltura calma, base de várias cenas: abaixa, embala o peixe na água e abre as mãos */
@@ -132,10 +132,10 @@ const PUCA_E_SOLTURA = {
   soltaCena(dt) {
     const S = this.cena, px = S.px, ps = this.pescador, m = this.mundo, l = this.linha, rd = ps.rede, y = ps.yaw; S.t0 = S.t; S.t += dt; const t = S.t; rd.agua = Math.max(0, -ps.p.y); if (S.id !== 'puca') rd.a = rd.b = 0; S.off.set(0, 0, 0); S.incl = S.olhar = S.giroZ = 0; S.maosJa = S.cutuca = false; CENAS[S.id].passo(S, this, dt); if (S.passa(.45)) this.som('puxa');
     S.b = mix(S.b, S.alvoB, 1 - Math.exp(-dt * 4.5)); ps.agacha = S.agacha ?? S.b * lim((.9 - rd.agua) / .27, 0, 2); ps.inclina = S.b * mix(.5, .2, suave(.5, 1, rd.agua)) + S.incl; ps.olhar = S.olhar; ps.foto = 0; ps.tetaAlvo = 1.9; ps.ladoAlvo = -.7; ps.flexAlvo.set(0, 0, 0);
-    const H = PEITO.clone().lerp(V3(0, Math.max(rd.agua - .03, .14), .68), S.b).add(S.off); if (S.preso) { S.mD.set(-.23 + H.x, H.y - .04, H.z - .03); S.mE.set(.23 + H.x, H.y - .04, H.z - .03); } else if (!S.maosJa) { S.mD.set(-.31, H.y - .02, H.z - .1); S.mE.set(.31, H.y - .02, H.z - .1); } if (S.cutuca) { const q = ps.g.worldToLocal(px.p.clone()); S.mE.copy(q).add(V3(.05, .06 + .05 * Math.sin(t * 16), -.05)); }
+    const H = PEITO.clone().lerp(V3(0, Math.max(rd.agua - .03, .14), .68), S.b).add(S.off); if (S.preso) { S.mD.set(-ps.vao * .92 + H.x, H.y - .04, H.z - .03); S.mE.set(ps.vao * .92 + H.x, H.y - .04, H.z - .03); } else if (!S.maosJa) { S.mD.set(-.31, H.y - .02, H.z - .1); S.mE.set(.31, H.y - .02, H.z - .1); } if (S.cutuca) { const q = ps.g.worldToLocal(px.p.clone()); S.mE.copy(q).add(V3(.05, .06 + .05 * Math.sin(t * 16), -.05)); }
     const k = S.preso && !S.off.lengthSq() || t < .1 ? 1 : 1 - Math.exp(-dt * 16), mo = ps.maos; mo.D.lerp(S.mD, k); mo.E.lerp(S.mE, k); mo.kD = 1; mo.kE = S.kE; ps.atualiza(dt, this.cam);
     if (S.preso || S.local) { // nas mãos (ou no ar, entre elas)
-      const a = ps.br[0].q, b = ps.br[1].q, c = S.local ? S.local.clone() : (S.kE < .5 ? a.clone().add(V3(.23, 0, 0)) : a.clone().add(b).multiplyScalar(.5)).add(V3(0, .04, .03)); c.applyMatrix4(ps.g.matrixWorld); if (S.noPuca) c.lerp(ps.boca, S.noPuca); px.p.copy(c); px.rumo = y - Math.PI / 2; px.vel = S.agito; px.curva = Math.sin(t * 13) * .22 * Math.min(1.6, S.agito); px.g.scale.setScalar(S.e); px.g.rotation.set(0, px.rumo, S.giroZ + .05 * Math.sin(t * 2) + (S.agito > 1 ? Math.sin(t * 27) * .16 : 0), 'YXZ'); px.pose(dt, .5 + S.agito * .5); px.g.position.copy(px.p);
+      const a = ps.br[0].q, b = ps.br[1].q, c = S.local ? S.local.clone() : (S.kE < .5 ? a.clone().add(V3(ps.vao * .92, 0, 0)) : a.clone().add(b).multiplyScalar(.5)).add(V3(0, .04, .03)); c.applyMatrix4(ps.g.matrixWorld); if (S.noPuca) c.lerp(ps.boca, S.noPuca); px.p.copy(c); px.rumo = y - Math.PI / 2; px.vel = S.agito; px.curva = Math.sin(t * 13) * .22 * Math.min(1.6, S.agito); px.g.scale.setScalar(S.e); px.g.rotation.set(0, px.rumo, S.giroZ + .05 * Math.sin(t * 2) + (S.agito > 1 ? Math.sin(t * 27) * .16 : 0), 'YXZ'); px.pose(dt, .5 + S.agito * .5); px.g.position.copy(px.p);
     } else {
       S.e = mix(S.e, px.esc, Math.min(1, dt * 1.6)); px.g.scale.setScalar(S.e);
       if (S.ar) { S.v.y -= 9.4 * dt; px.p.addScaledVector(S.v, dt); px.rumo = this.gira(px.rumo, Math.atan2(S.v.x, S.v.z), dt * 5); px.vel = 2.2; px.curva = Math.sin(t * 15) * .4; px.g.rotation.set(-S.v.y * .24, px.rumo, Math.sin(t * 9) * .8, 'YXZ'); px.pose(dt, 1.3); px.g.position.copy(px.p); if (px.p.y < Math.max(0, m.alt(px.p.x, px.p.z)) && S.v.y < 0) { S.ar = false; S.nada = true; this.caiNaAgua(px); } }

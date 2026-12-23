@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mosca n'Água</title>
-<meta name="claude:search" content="Jogo 3D de pesca com mosca (fly fishing) em português, com cinco lagos e duas praias do Brasil e da Patagônia, incluindo um pesqueiro com ceva de ração. O jogador anda pela margem, faz o arremesso clássico de fly com falsos arremessos, roll cast e dupla tração, escolhe a mosca e briga com 26 espécies, como truta, tucunaré, tilápia, carpa, dourado e tarpon. Visual ilustrado de baixo polígono com água refletindo o cenário. Simulador de pescaria, pesque e solte.">
+<meta name="claude:search" content="Jogo 3D de pesca com mosca (fly fishing) em português, com cinco lagos e duas praias do Brasil e da Patagônia, incluindo um pesqueiro com ceva de ração. O jogador anda pela margem, faz o arremesso clássico de fly com falsos arremessos, roll cast e dupla tração, escolhe a mosca e briga com 31 espécies, como truta, tucunaré, pirarucu, tilápia, dourado e tarpon. São seis personagens para escolher. Visual ilustrado de baixo polígono com água refletindo o cenário. Simulador de pescaria, pesque e solte.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mosca n'Água"><meta name="theme-color" content="#0d383d">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <canvas id="tela" aria-label="Cenário do jogo"></canvas>
@@ -17,11 +17,11 @@
 <main id="menu" hidden>
   <header>
     <h1>Mosca n'Água</h1>
-    <p>Cinco lagos, duas praias e 26 peixes. Leve a linha atrás, espere o laço abrir e pouse a mosca sem barulho.</p>
+    <p>Cinco lagos, duas praias, 31 peixes e seis pescadores para escolher. Leve a linha atrás, espere o laço abrir e pouse a mosca sem barulho.</p>
     <div class="linha">
       <button id="bAjuda2" class="bt claro">Como arremessar</button>
       <button id="bAlbum" class="bt claro">Álbum de peixes</button>
-      <div class="dupla" role="group" aria-label="Personagem"><button data-traje="ela">Pescadora</button><button data-traje="ele">Pescador</button></div>
+      <button id="bGente" class="bt claro" aria-haspopup="dialog"><i aria-hidden="true"></i><span><small>Personagem</small><b></b></span></button>
     </div>
   </header>
   <section aria-label="Escolha onde pescar"><h2>Escolha onde pescar</h2><div id="lugares"></div></section>
@@ -56,6 +56,7 @@
 </section>
 
 <div id="veu" hidden></div>
+<section id="pGente" class="painel" hidden aria-label="Personagens"><header><h2>Quem vai pescar?</h2><button class="fecha bt claro">Fechar</button></header><div id="gente"></div></section>
 <section id="pCaixa" class="painel" hidden aria-label="Caixa de moscas"><header><h2>Caixa de moscas</h2><button class="fecha bt claro">Fechar</button></header><div id="moscas"></div></section>
 <section id="pAlbum" class="painel" hidden aria-label="Álbum"><header><h2>Álbum de peixes</h2><span id="albRes"></span><button class="fecha bt claro">Fechar</button></header><ul id="peixes"></ul></section>
 <section id="pAjuda" class="painel" hidden aria-label="Como arremessar"><header><h2>Como arremessar</h2><button class="fecha bt">Ir pescar</button></header>
@@ -101,16 +102,17 @@
 <div id="carrega"><b>Mosca n'Água</b><span id="carregaTxt">Montando a margem</span></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/dados.js?v=4"></script>
-<script src="js/mundo.js?v=4"></script>
-<script src="js/peixes.js?v=4"></script>
-<script src="js/pescador.js?v=4"></script>
-<script src="js/arte.js?v=4"></script>
-<script src="js/trilha.js?v=4"></script>
-<script src="js/som.js?v=4"></script>
-<script src="js/ceva.js?v=4"></script>
-<script src="js/cenas.js?v=4"></script>
-<script src="js/clipe.js?v=4"></script>
-<script src="js/jogo.js?v=4"></script>
+<script src="js/dados.js?v=5"></script>
+<script src="js/mundo.js?v=5"></script>
+<script src="js/peixes.js?v=5"></script>
+<script src="js/gente.js?v=5"></script>
+<script src="js/pescador.js?v=5"></script>
+<script src="js/arte.js?v=5"></script>
+<script src="js/trilha.js?v=5"></script>
+<script src="js/som.js?v=5"></script>
+<script src="js/ceva.js?v=5"></script>
+<script src="js/cenas.js?v=5"></script>
+<script src="js/clipe.js?v=5"></script>
+<script src="js/jogo.js?v=5"></script>
 </body>
 </html>
