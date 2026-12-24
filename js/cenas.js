@@ -141,7 +141,7 @@ const PUCA_E_SOLTURA = {
   },
   /* o peixe solto nada para longe, some no fundo e dá lugar a outro */
   vaiEmbora(px) { const P = this.pescador.p, a = Math.atan2(px.p.x - P.x, px.p.z - P.z); this.foto = null; px.g.scale.setScalar(px.esc); px.est = 'foge'; px.t = 2.4; px.recusa = 99; px.sai = true; px.vel = Math.max(px.vel, 2); px.gv = 0; px.alvo.set(px.p.x + Math.sin(a) * 16, 0, px.p.z + Math.cos(a) * 16); },
-  renova(px) { const c = px.car; px.remove(); this.peixes = this.peixes.filter(p => p !== px); const n = new Peixe(this.mundo, px.id, this); this.peixes.push(n); c.entra(n); if (c.px.length === 1) c.poe(false); },
+  renova(px) { const c = px.car; px.remove(); this.peixes = this.peixes.filter(p => p !== px); const n = new Peixe(this.mundo, px.id, this, px.faixa); this.peixes.push(n); c.entra(n); if (c.px.length === 1) c.poe(false); },
 
   /* ---------- soltura ---------- */
   soltaPeixe() { if (this.est !== 'foto') return; $('#foto').hidden = true; if (!this.foto) { $('#hud').classList.remove('foto'); this.camY = Math.atan2(this.dir.x, this.dir.z); return this.recolhe(); } this.iniciaSolta(); },

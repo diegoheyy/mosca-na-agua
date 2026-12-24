@@ -17,7 +17,7 @@ class Borda {
   }
   /* quanto falta para o fim: positivo dentro, 0 onde o caminho acaba */
   fim(x, z) {
-    const t = this.tipo, q = 137 - Math.max(Math.abs(x), Math.abs(z)); if (t === 'foz') return Math.min(this.corta(x, z), 113 - Math.abs(x) + this.ond(x, z) * .3, q);
+    const t = this.tipo, q = 137 - Math.max(Math.abs(x), Math.abs(z)); if (t === 'rancho') return Math.min(this.o.foz.limite(x, z), q); if (t === 'foz') return Math.min(this.corta(x, z), 113 - Math.abs(x) + this.ond(x, z) * .3, q);
     const d = this.dist(x, z), c = this.corta(x, z); if (t === 'praia' && !this.recife && d < -5) return Math.max(6, q); // costão: mar aberto, quem anda para na fundura
     return Math.min((this.L.fim || (t === 'praia' ? 32 : t === 'rio' ? 38 : 44)) + this.ond(x, z) - d, c, q);
   }
@@ -37,7 +37,7 @@ class Borda {
     const corDe = (k, p) => { const m = (L.mata || []).find(q => q[0] === k); return [].concat(m?.[6] || p); }, livre = (l, x, z, d) => !l.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < d * d), poe = (geos, l, sombra, f) => geos.forEach((g, k) => { const q = l.filter((_, i) => i % geos.length === k); if (q.length) o.inst(g, q.map(f), q.map(() => claro()), sombra, 60); });
     // mata fechada: brenha baixa na frente, árvores atrás
     const A = [], B = [], D = []; for (let x = -143; x <= 143; x += 1.9) for (let z = -143; z <= 143; z += 1.9) {
-      const px = x + (r() - .5) * 1.7, pz = z + (r() - .5) * 1.7, f = this.fim(px, pz); const alem = t === 'rio' && this.corta(px, pz) < -7; if (f > -2.7 || f < (alem ? -48 : -11.5)) continue; const h = o.alt(px, pz); if (h < .3 || this.dist(px, pz) < 2.4 || t === 'foz' && Math.abs(this.o.foz.forada(px, pz)) < 6.6 && Math.abs(px) < 115) continue;
+      const px = x + (r() - .5) * 1.7, pz = z + (r() - .5) * 1.7, f = this.fim(px, pz); const alem = t === 'rio' && this.corta(px, pz) < -7; if (f > -2.7 || f < (alem ? -48 : -11.5)) continue; const h = o.alt(px, pz); if (h < .3 || this.dist(px, pz) < 2.4 || t === 'foz' && Math.abs(this.o.foz.forada(px, pz)) < 6.6 && Math.abs(px) < 115 || t === 'rancho' && this.o.foz.caminho(px, pz) < 1.6 && Math.abs(px) < 134) continue;
       const areia = t === 'foz' && this.o.foz.areia(px, pz) > this.o.foz.margem(px, pz); if (areia) { if (f > -8 && livre(D, px, pz, 2.5)) D.push([px, pz, .5 + r() * .28]); continue; }
       if (f > -6) { if (livre(A, px, pz, 2.45)) A.push([px, pz, .86 + r() * .36]); } else if (f < -6.4 && livre(B, px, pz, f < -12 ? 6.4 : 3.9)) B.push([px, pz, .85 + r() * .5]);
     }
@@ -65,7 +65,7 @@ class Borda {
   /* aviso curto quando alguém insiste em seguir adiante */
   avisa(j, remando) {
     if (j.demo || j.T - this.T < 7) return; this.T = j.T; const P = j.pescador.p, c = this.corta(P.x, P.z), t = this.tipo, areia = t === 'foz' && this.o.foz.areia(P.x, P.z) > this.o.foz.margem(P.x, P.z);
-    j.fala(remando ? t === 'rio' ? 'Corredeira: só pedra daqui para a frente' : t === 'foz' ? P.x > 60 ? 'A areia fecha o canal aqui' : 'A barra está quebrando. Melhor ficar na foz' : 'O mar quebra no recife. Fique na baía' : t === 'praia' && c < 4 ? 'Costão de pedra: a praia acaba aqui' : t === 'rio' && c < 4 ? 'Pedra e mato fechado. O peixe está rio adentro' : areia ? 'Restinga fechada: a areia acaba aqui' : t === 'foz' ? 'Fim da rua' : 'Mata fechada. O peixe está na água', '', 2.4);
+    j.fala(remando ? t === 'rio' ? 'Corredeira: só pedra daqui para a frente' : t === 'foz' ? P.x > 60 ? 'A areia fecha o canal aqui' : 'A barra está quebrando. Melhor ficar na foz' : 'O mar quebra no recife. Fique na baía' : t === 'praia' && c < 4 ? 'Costão de pedra: a praia acaba aqui' : t === 'rio' && c < 4 ? 'Pedra e mato fechado. O peixe está rio adentro' : areia ? 'Restinga fechada: a areia acaba aqui' : t === 'foz' ? 'Fim da rua' : t === 'rancho' && P.z > 118 ? 'Porteira fechada: o rancho é para dentro' : 'Mata fechada. O peixe está na água', '', 2.4);
   }
 }
 Object.assign(FLORA, {

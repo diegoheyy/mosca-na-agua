@@ -567,6 +567,26 @@ const LUGARES = [
     desafios: [['Um peixe pescado do caiaque', c => c.caiaque], ['Carpa-capim no Miolo de Pão', c => c.esp === 'carpacapim' && c.mosca === 'pao'], ['Dourado acima de 5 kg', c => c.esp === 'dourado' && c.kg >= 5]],
   },
   {
+    id: 'rancho', isca: 1, caiaque: true, nome: 'Rancho', regiao: 'São José dos Pinhais, PR', tipo: 'rancho', momento: 'Sábado de sol',
+    peixes: { traira: 7, carpa: 3, pacu: 3, bass: 5, tilapia: 10, douradao: 2, pintado: 1, bagre: 2, carpacapim: 2 }, ceva: true, aerador: true,
+    /* cada água tem os seus peixes. brejo: espécies que só ficam na beirada com mato. kg: faixa de peso naquela água */
+    tanques: [
+      { nome: 'Lago do Rancho', aviso: 'traíra no mato, carpa e pacu no meio', peixes: { traira: 7, carpa: 3, pacu: 3, douradao: 2, pintado: 1, bass: 2 }, brejo: ['traira'] },
+      { nome: 'Tanque das tilápias', aviso: 'só tilápia, e ela adora ração', peixes: { tilapia: 10 } },
+      { nome: 'Laguinho do bass', aviso: 'cheio de filhote, vá de isca pequena', peixes: { bass: 9 }, kg: { bass: [.06, .42] }, juntos: { bass: 3 } },
+      { nome: 'Tanque das carpas', aviso: 'carpa grande e bagre no fundo', peixes: { carpa: 3, carpacapim: 2, bagre: 2 }, juntos: { carpacapim: 2 } },
+    ],
+    ceu: { topo: '#2f83cf', meio: '#8ccbee', baixo: '#f3f0dc', nuvem: '#ffffff', sombra: '#b2c4d8', cobre: .45 },
+    sol: [2.25, .66], luz: ['#fff0cf', 3.65], hemi: ['#c4e2f6', '#7f8f48', 1.65], nevoa: ['#d3e4e2', .0032],
+    agua: { rasa: '#8f8656', funda: '#4a4a34', turva: .6, amin: .32, amax: .87, onda: .01 },
+    chao: { areia: '#a08760', grama: '#6c9640', grama2: '#8ea654', rocha: '#857a6a', mata: '#476b30', fundo: '#6a5f3f' },
+    raio: 40, fases: [.6, 1.7, 2.9], banco: [.2, 6, .3, 3.3], morro: 0,
+    montes: [{ r: 178, alt: 26, c: '#4a7440', t: '#7d9a55', nev: .4, mata: 1 }, { r: 330, alt: 58, c: '#6f938a', t: '#9bb5aa', nev: .58, manso: 1 }],
+    flora: [],
+    grama: ['#769c42', '#a3b45c', 11000], capimE: .5, florE: .03, flores: ['#ffffff', '#f3d34a', '#e87ab0'], gramaMin: 1.7, vento: .7, som: 'campo', garcas: 4,
+    desafios: [['Carinho em 8 bichos diferentes', () => (JOGO.salvo.bichos ? Object.keys(JOGO.salvo.bichos).length : 0) >= 8], ['Traíra de 2 kg ou mais no meio do mato', c => c.esp === 'traira' && c.kg >= 2 && c.lugar === 'rancho'], ['Filhote de black bass na vara 3', c => c.esp === 'bass' && c.kg < .5 && c.vara === 3]],
+  },
+  {
     id: 'bananeiras', isca: 0, caiaque: true, nome: 'Rio das Bananeiras', regiao: 'Vale do Ribeira', tipo: 'rio', momento: 'Manhã depois da chuva',
     peixes: { dourado: 4, piraputanga: 6, pacu: 3, lambari: 4, traira: 2, pintado: 2, tilapia: 5 },
     ceu: { topo: '#2f86cc', meio: '#8fcdea', baixo: '#eef4dc', nuvem: '#ffffff', sombra: '#adc3cf', cobre: .46 },

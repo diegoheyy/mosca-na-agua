@@ -13,13 +13,13 @@ const EQUIPO = {
   /* por que este peixe não quer: usado na etiqueta e nos avisos */
   porque(px) { if ((px.f.come[this.mosca.id] || 0) < .3) return 'isca'; if (this.eq.t === 2 && px.r < .3) return 'grande'; if (this.eq.t === 0 && px.r > .35) return 'pequena'; return 'isca'; },
   relacao(px) { return px.kg * (.5 + .6 * px.f.forca) / this.vara.kg; }, // 1 = no limite da vara
-  porte(px) { return px.r < .22 ? 'pequeno' : px.r < .5 ? 'médio' : px.r < .8 ? 'grande' : 'gigante'; },
+  porte(px) { return px.filhote ? 'filhote' : px.r < .22 ? 'pequeno' : px.r < .5 ? 'médio' : px.r < .8 ? 'grande' : 'gigante'; },
 
   poeEquipo(muda) { // aplica vara, tamanho e cor
     Object.assign(this.eq, muda); this.vara = VARAS[this.eq.v]; this.pescador.poeVara(this.vara); if (this.mosca) this.poeMosca(this.mosca.id); if (muda && !this.demo) this.salva();
   },
   caixa() {
-    const L = this.L, E = this.eq, atrai = m => Object.keys(L.peixes).filter(e => (PEIXES[e].come[m.id] || 0) >= .6), seg = (id, tit, itens, at) => `<div class="seg" role="group" aria-label="${tit}"><h3>${tit}</h3><div>${itens.map(([a, b], i) => `<button data-${id}="${i}" aria-pressed="${i === at}"><b>${a}</b>${b ? `<small>${b}</small>` : ''}</button>`).join('')}</div></div>`;
+    const L = this.L, E = this.eq, aqui = this.daqui(), atrai = m => Object.keys(aqui).filter(e => (PEIXES[e].come[m.id] || 0) >= .6), seg = (id, tit, itens, at) => `<div class="seg" role="group" aria-label="${tit}"><h3>${tit}</h3><div>${itens.map(([a, b], i) => `<button data-${id}="${i}" aria-pressed="${i === at}"><b>${a}</b>${b ? `<small>${b}</small>` : ''}</button>`).join('')}</div></div>`;
     $('#equipo').innerHTML = seg('v', 'Vara', VARAS.map(v => [`${v.n}`, v.nome]), E.v) + seg('t', 'Tamanho da isca', TAMANHOS.map(t => [t]), E.t) + seg('c', 'Cor', CORES.map(t => [t]), E.c) + `<p id="resumo"></p>`;
     const V = VARAS[E.v], pesa = this.pesoIsca() > V.peso, alvo = ['os menores do cardume', 'peixes de todo porte', 'só os maiores'][E.t]; $('#resumo').innerHTML = `Vara ${V.n}, ${br(V.m)} m: tira rápido peixe de até <b>${br(V.kg, V.kg < 2 ? 1 : 0)} kg</b>. Maior que isso, a briga é longa. Isca ${TAMANHOS[E.t].toLowerCase()} chama <b>${alvo}</b>. ${AGUA_COR[L.isca]}.${pesa ? ' <b class="al">Esta isca é pesada para a vara: o arremesso encurta.</b>' : ''}`;
     $$('#equipo button').forEach(b => b.onclick = () => { const d = b.dataset, m = 'v' in d ? { v: +d.v } : 't' in d ? { t: +d.t } : { c: +d.c }; this.somx.toca('botao'); this.guardaLinha(); this.poeEquipo(m); const k = Object.keys(m)[0], y = $('#pCaixa').scrollTop; this.caixa(); $('#pCaixa').scrollTop = y; $(`#equipo [data-${k}="${m[k]}"]`).focus({ preventScroll: true }); });

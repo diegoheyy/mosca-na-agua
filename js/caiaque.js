@@ -25,7 +25,7 @@ class Caiaque {
     ps.barco = this; ps.p.set(this.p.x, this.deck, this.p.z); ps.vel = 0; this.parado = 9; j.camY = this.a; j.corta = true; j.som('pousa'); this.m.anel(this.p.x, this.p.z, 2); this.reforco(); j.fala('No caiaque: reme com o ' + (TOQUE ? 'manche' : 'W A S D') + ' e pare para arremessar', 'ok', 3.4);
   }
   reforco() { // o lago tem mais peixe para quem rema: um cardume a mais de cada espécie comum, até 7 peixes
-    if (this.cheio) return; this.cheio = true; const j = this.j, m = this.m; let n = 0; for (const [e, q] of Object.entries(j.L.peixes).sort((a, b) => b[1] - a[1])) { const k = Math.min(q > 2 ? JUNTOS[e] : 1, 3); if (n + k > 7) break; n += k; const c = new Cardume(m, j, e); j.cardumes.push(c); for (let i = 0; i < k; i++) { const p = new Peixe(m, e, j); j.peixes.push(p); c.entra(p); } c.reaparece(this, this.p); }
+    if (this.cheio) return; this.cheio = true; const j = this.j, m = this.m; let n = 0; for (const [e, q] of Object.entries(j.L.tanques ? j.L.tanques[0].peixes : j.L.peixes).sort((a, b) => b[1] - a[1])) { const k = Math.min(q > 2 ? JUNTOS[e] : 1, 3); if (n + k > 7) break; n += k; const T = j.L.tanques?.[0], c = new Cardume(m, j, e, T && { tq: 0, brejo: T.brejo?.includes(e) }); j.cardumes.push(c); for (let i = 0; i < k; i++) { const p = new Peixe(m, e, j, T?.kg?.[e]); j.peixes.push(p); c.entra(p); } c.reaparece(this, this.p); }
   }
   sai() { const j = this.j, ps = j.pescador, q = this.margem(); if (!q) return j.fala('Encoste na margem para descer', 'ruim'); this.dentro = false; ps.barco = null; ps.ruido = undefined; ps.p.copy(q); this.senta = 0; this.v = 0; j.som('passo'); this.m.respingo(q.x, .05, q.z, 14, 1.4); j.fala('Em terra firme', 'ok', 1.6); }
   anda(dt, mx, mz) { // mz: remar para a frente; mx: virar

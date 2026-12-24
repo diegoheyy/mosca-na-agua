@@ -259,7 +259,7 @@ function criaMundo(L) {
   // rio: corre ao longo de x em curvas largas e some atrás do mato nas duas pontas
   const leito = x => 4.6 * Math.sin(x * .031 + f1) + 2.1 * Math.sin(x * .067 + f2) + Math.sign(x) * .011 * Math.max(0, Math.abs(x) - 60) ** 2, largR = x => L.raio * (1 + .09 * Math.sin(x * .047 + f3));
   const Srio = (x, z) => Math.abs(z - leito(x)) / Math.hypot(1, leito(x + .5) - leito(x - .5)) - largR(x);
-  const foz = L.tipo === 'foz' ? new Foz(L) : null; // praia de São Chico: relevo, cores e cenário em foz.js
+  const foz = L.tipo === 'foz' ? new Foz(L) : L.tipo === 'rancho' ? new Rancho(L) : null; // lugares com mapa próprio: relevo, cores e cenário em foz.js e rancho.js
   const S = foz ? (x, z) => foz.S(x, z) : rio ? Srio : praia ? (x, z) => z - costa(x) + 20 : (x, z) => Math.hypot(x, z) - Raio(Math.atan2(z, x));
   const [k1, dRaso, k2, pMax] = L.banco, borda = new Borda(L, S, { costa, foz }); // onde e como o mapa acaba: borda.js
   const altF = (x, z) => borda.relevo(x, z, altN(x, z)), altN = (x, z) => {
@@ -366,7 +366,8 @@ function criaMundo(L) {
       float w=sway*uV;transformed.x+=(sin(uT*1.4+io.x*.35+position.y*.7)+.5*sin(uT*3.1+io.z+position.x*2.))*.05*w;transformed.z+=cos(uT*1.1+io.z*.4+position.x*.8)*.04*w;vF=folha;vO=position+io;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vF;varying vec3 vO;' + GLSL_RUIDO)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      if(vF>.8){float a=r3(vO*3.),b=r3(vO*9.);diffuseColor.rgb*=.62+.5*a+.35*b;if(abs(dot(normalize(vNormal),normalize(vViewPosition)))<.62*b)discard;}`)
+      if(vF>.8){float a=r3(vO*3.),b=r3(vO*9.);if(length(vViewPosition)<1.5+1.3*b)discard; // folha colada na câmera some, para o mato não tapar o jogo
+      diffuseColor.rgb*=.62+.5*a+.35*b;if(abs(dot(normalize(vNormal),normalize(vViewPosition)))<.62*b)discard;}`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       if(vF>.2&&vF<.8)normal=normalize(vNormal);`);
   };
@@ -483,7 +484,7 @@ function criaMundo(L) {
   foz?.monta({ cena, mV, inst, obst, arvores, tapa, ceu, mN, mT, uA, mA, alt, g_ }); borda.monta({ cena, mV, inst, obst, tapa, alt, g_ });
   const ponte = naPonte ? new Ponte(cena, mV, naPonte.x, naPonte.zm, naPonte.meia, alt, obst, g_) : null, piso = ponte ? (x, z) => ponte.em ? ponte.piso(z) : alt(x, z) : foz ? (x, z) => foz.piso(x, z) : alt; // piso: onde o pescador pisa
   // efeméridas dançando sobre a água
-  const nE = praia || foz ? 0 : 70, gE = g_(new THREE.BufferGeometry()), pe = new Float32Array(Math.max(1, nE) * 3), be = Array.from({ length: nE }, () => [(rnd() - .5) * 26, .3 + rnd() * 1.6, -rnd() * 22 + 2, rnd() * 9]);
+  const nE = praia || foz && !foz.rancho ? 0 : 70, gE = g_(new THREE.BufferGeometry()), pe = new Float32Array(Math.max(1, nE) * 3), be = Array.from({ length: nE }, () => [(rnd() - .5) * 26, .3 + rnd() * 1.6, -rnd() * 22 + 2, rnd() * 9]);
   if (nE) { gE.setAttribute('position', new THREE.BufferAttribute(pe, 3)); const m = new THREE.Points(gE, g_(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(46./-m.z,2.,9.);gl_Position=projectionMatrix*m;}', fragmentShader: 'void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.95,.76,smoothstep(.5,.2,r)*.8);}' }))); m.frustumCulled = false; m.layers.set(SEM_REFLEXO); cena.add(m); moveis.push(t => { be.forEach(([x, y, z, f], i) => { pe[i * 3] = inicio.x + x + Math.sin(t * .9 + f) * .8; pe[i * 3 + 1] = y + Math.abs(Math.sin(t * 1.7 + f * 3)) * .6; pe[i * 3 + 2] = inicio.z + z + Math.cos(t * .7 + f) * .8; }); gE.attributes.position.needsUpdate = true; }); }
 
   return {
@@ -493,11 +494,11 @@ function criaMundo(L) {
     atualiza(t, dt, foco) {
       U.uT.value = t; ceu.position.copy(foco).setY(0);
       luz.target.position.copy(foco); luz.position.copy(foco).addScaledVector(sol, 80);
-      moveis.forEach(f => f(t)); ponte?.quadro(dt);
+      moveis.forEach(f => f(t)); ponte?.quadro(dt); foz?.quadro?.(t, dt, foco);
       for (let i = 0; i < NP; i++) if (pl[i] > 0) { pl[i] -= dt; pv[i * 3 + 1] -= 9 * dt; for (let k = 0; k < 3; k++) pp[i * 3 + k] += pv[i * 3 + k] * dt; pt[i] = lim(pl[i] * 2.4, 0, 1); if (pl[i] <= 0 || pp[i * 3 + 1] < -.05) { pl[i] = 0; pp[i * 3 + 1] = -99; } }
       gP.attributes.position.needsUpdate = gP.attributes.v.needsUpdate = true;
     },
-    libera() { lixo.forEach(o => o.dispose()); cena.traverse(o => o.isInstancedMesh && o.dispose()); sh.map && sh.map.dispose(); },
+    libera() { foz?.bichos?.remove(); foz?.gente?.remove(); lixo.forEach(o => o.dispose()); cena.traverse(o => o.isInstancedMesh && o.dispose()); sh.map && sh.map.dispose(); },
   };
 }
 

@@ -27,6 +27,6 @@ const CEVAR = {
   },
   atiraRacao(dt) { // braço esquerdo leva atrás e joga o punhado
     const a = this.jogaT, mo = this.pescador.maos; this.jogaT = Math.max(0, a - dt); const u = 1 - this.jogaT / .75; mo.kE = suave(0, .25, u); mo.E.copy(V3(.42, 1.05, -.3)).lerp(V3(.28, 1.62, .5), suave(.35, .65, u));
-    if (a > .32 && this.jogaT <= .32) { this.ceva.joga(this.pescador.maoE, this.alvoCeva); this.fala('Ração na água. Espere os peixes encostarem', 'ok', 2.6); setTimeout(() => this.som('pousa'), 650); let i = 0; for (const c of this.cardumes) { if (c.susto) c.susto = 0; if (c.c.distanceTo(this.alvoCeva) > 24) c.poe(true, this.alvoCeva); c.t = .8 + i++ * 1.3; } }
+    if (a > .32 && this.jogaT <= .32) { this.ceva.joga(this.pescador.maoE, this.alvoCeva); this.fala('Ração na água. Espere os peixes encostarem', 'ok', 2.6); setTimeout(() => this.som('pousa'), 650); let i = 0; for (const c of this.cardumes) { if (c.tq !== undefined && c.tq !== this.mundo.foz.tanque(this.alvoCeva.x, this.alvoCeva.z)) continue; if (c.susto) c.susto = 0; if (c.c.distanceTo(this.alvoCeva) > 24) c.poe(true, this.alvoCeva); c.t = .8 + i++ * 1.3; } }
   },
 };
