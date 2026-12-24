@@ -62,7 +62,7 @@ class Rancho {
   noDeck(x, z) { const d = RANCHO_DECK; return x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1; }
   seco(x, z) { return this.noDeck(x, z); }
   naPedra(p) { return this.noDeck(p.x, p.z); }
-  piso(x, z) { return this.noDeck(x, z) ? RANCHO_DECK.y + .04 : this.altM(x, z); }
+  piso(x, z) { return this.noDeck(x, z) ? RANCHO_DECK.y + .04 : this.altM(x, z) + (z > 94 && x > 26 && x < 46 && this.noBloco(this.pisos[1], x, z, 0) ? .17 : 0); }
   grama(x, z) { const s = this.S(x, z), k = this.caminho(x, z); return k > .3 && this.limite(x, z) > -1 && !this.noDeck(x - .6, z) && !this.noDeck(x + .6, z) && !(x > 2.5 && x < 11 && z > 88 && z < 121) && Math.hypot(x - 62, z - 40) > 8 && Math.hypot(x - 16, z - 72) > 2.7 && !this.pisos.some(b => this.noBloco(b, x, z, .2)) && (this.mata(x, z) < .5 || k < 2.2 && s > 1); }
   cor(c, x, z, y, n) {
     const s = this.S(x, z); if (s < 0) return; const v = COR(this.L.chao.grama).lerp(COR(this.L.chao.grama2), suave(.35, .65, n)), terra = COR('#a5825a').multiplyScalar(.88 + n * .28), k = this.caminho(x, z); const mt = this.mata0(x, z); c.lerp(COR('#5a5236'), mt * suave(1.6, .1, s) * .8); c.lerp(v, suave(mix(.5, .15, mt), mix(1.6, .9, mt), s + (n - .5) * .8));
@@ -88,12 +88,15 @@ class Rancho {
 
   /* ---------- montagem ---------- */
   monta(o) {
-    this.altM = o.alt; this.o = o; const r = sorteio(1907); o.troncoDeTras = []; this.segue = []; this.obras(o, r); this.cercas(o, r); this.deck(o, r); this.miudezas(o, r); this.mato(o, r); this.fogo(o, r); this.vida(o);
+    this.altM = o.alt; this.o = o; const r = sorteio(1907); o.troncoDeTras = []; this.segue = []; this.cadeiras = []; this.obras(o, r); this.cercas(o, r); this.deck(o, r); this.miudezas(o, r); this.mato(o, r); this.fogo(o, r); this.vida(o);
     this.obstB.push(...o.obst.filter(([x, z, q]) => -this.le(this.g0, x, z) < q + 1.5));
   }
-  quadro(t, dt, P) { for (const f of this.segue) f(t, dt, P); this.bichos?.atualiza(t, dt, P); this.gente?.atualiza(t, dt, P); }
-  vida(o) { // quem mora e quem passeia no rancho
-    if (typeof Bichos !== 'undefined') this.bichos = new Bichos(o, RANCHO_BICHOS); if (typeof Figurantes !== 'undefined') this.gente = new Figurantes({ ...o, piso: (x, z) => this.piso(x, z) }, RANCHO_GENTE);
+  quadro(t, dt, P) { for (const f of this.segue) f(t, dt, P); }
+  vida(o) { // quem mora e quem passeia no rancho. Parede e cerca viram obstáculo só para eles (o pescador tem as suas regras)
+    const muros = []; for (const [a, b, c, d] of this.segs) { const n = Math.ceil(Math.hypot(c - a, d - b) / .8); for (let i = 0; i <= n; i++) muros.push([mix(a, c, i / n), mix(b, d, i / n), .3]); }
+    for (const b of this.blocos) { const nx = Math.ceil(b.w / 1.5), nz = Math.ceil(b.d / 1.5); for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { if (i && j && i < nx && j < nz) continue; const u = (i / nx - .5) * (b.w - 1), v = (j / nz - .5) * (b.d - 1); muros.push([b.x + u * b.c + v * b.s, b.z - u * b.s + v * b.c, .75]); } }
+    const q = { ...o, obst: [...o.obst, ...muros], piso: (x, z) => this.piso(x, z), som: (n, k) => { const j = window.JOGO; if (j && !j.demo && !j.parado) j.somx.toca(n, k); } }, mesa = [1, 2, 5, 8, 11, 14, 17].map((i, k) => ({ modo: 'sentado', ...this.cadeiras[i], copo: k % 3 === 0 }));
+    const f = new Figurantes(q, [...RANCHO_GENTE, ...mesa]); this.bichos = new Bichos(q, RANCHO_BICHOS); this.gente = [f, this.bichos]; for (const b of [...f.l, ...this.bichos.l]) if (b.ob) o.obst.push(b.ob);
   }
   obras(o, r) {
     const LAR = ['#b9652f', '#c27238', '#a95a2b', '#b56a3a'], PRETO = ['#2b2e31', '#313438', '#26292c'], CLARA = ['#d6cab2', '#cdbfa6', '#ddd3be'], TELHA = ['#c4653a', '#b85a33', '#cf7446'], BRANCA = ['#cfd4d2', '#c3c9c7', '#d8dcda'], CINZA = ['#9c9284', '#928878', '#a69c8d'], vm = '#b8302a';
@@ -111,10 +114,10 @@ class Rancho {
       const g = new Obra(o, this, 44, 75, Math.PI), D = 17; for (const s of [-1, 1]) { g.tabuas(D, 2.3, s * 3, 4.1, 0, Math.PI / 2, PRETO, .45); g.agua(s * 2.9, 4.2, s * 7.3, 2.5, D + .8, 0, BRANCA); g.tabuas(D, 2.5, s * 6.8, 0, 0, Math.PI / 2, PRETO, .45); for (let i = 0; i < 4; i++) g.caixa(.08, .95, 1.35, s * 3.08, 5.4, -6 + i * 4, vm); }
       for (const z of [-D / 2, D / 2]) { g.tabuas(6, 6.4 - (z > 0 ? 2.9 : 0), 0, z > 0 ? 2.9 : 0, z, 0, PRETO, .4); g.oitao(6, 2.1, 6.4, z, PRETO); for (const s of [-1, 1]) { g.tabuas(3.9, 2.6, s * 4.9, 0, z, 0, PRETO, .4); g.rampa(s * 3, s * 6.8, 4.1, 2.6, z, PRETO[0]); if (z > 0) g.tabuas(1.55, 2.9, s * 2.25, 0, z, 0, PRETO, .4); } }
       g.telhado(6, D + .8, 2.1, 6.4, 0, .6, BRANCA); const f = D / 2 + .07; g.caixa(1.75, 1.35, .1, 0, 5.2, f, vm); g.moldura(1.75, 1.35, 0, 5.2, f + .05, '#e6e0d6'); for (const s of [-1, 1]) { g.caixa(1.25, 2.75, .1, s * 2.35, 1.4, f + .06, vm); g.moldura(1.25, 2.75, s * 2.35, 1.4, f + .12, '#8c211d', true); } g.caixa(2.9, 2.8, .1, 0, 1.4, D / 2 - 2.6, '#17181a'); for (let i = 0; i < 6; i++) g.add(new THREE.CylinderGeometry(.62, .62, 1.05, 14), M4(-1.6 + (i % 3) * 1.35, .62 + (i > 2 ? 1.15 : 0), D / 2 - 1.5, 0, 0, Math.PI / 2), COR(i % 2 ? '#c9a24e' : '#b8903f')); // rolos de feno
-      g.fim(); this.bloco(44, 75, 13.8, 17.2); this.tapa(o, 44, 75, 8.5, 8); }
+      g.fim(); this.bloco(44, 75, 13.8, 17.2); this.tapa(o, 44, 70.6, 8.2, 8); this.tapa(o, 44, 79.4, 8.2, 8); }
     { // aprisco e estrebaria: tábua laranja, base escura e telha branca com lanternim
-      const g = new Obra(o, this, 66, 71, Math.PI), D = 15; this.curral(g, D, LAR, BRANCA, r); g.fim(); this.bloco(66, 71, 8.6, 15.4); this.tapa(o, 66, 71, 6, 5); }
-    { const g = new Obra(o, this, 30.5, 45.5, 0), D = 14; this.curral(g, D, LAR, BRANCA, r); g.fim(); this.bloco(30.5, 45.5, 8.6, 14.4); this.tapa(o, 30.5, 45.5, 6, 5); }
+      const g = new Obra(o, this, 66, 71, Math.PI), D = 15; this.curral(g, D, LAR, BRANCA, r); g.fim(); this.bloco(66, 71, 8.6, 15.4); this.tapa(o, 66, 67, 5.6, 5); this.tapa(o, 66, 75, 5.6, 5); }
+    { const g = new Obra(o, this, 30.5, 45.5, 0), D = 14; this.curral(g, D, LAR, BRANCA, r); g.fim(); this.bloco(30.5, 45.5, 8.6, 14.4); this.tapa(o, 30.5, 41.8, 5.6, 5); this.tapa(o, 30.5, 49.2, 5.6, 5); }
     { // galinheiro
       const g = new Obra(o, this, 45, 46.4, Math.PI); g.caixa(5.2, .5, 3.6, 0, .2, 0, '#35383b'); for (const [w, x, z, a] of [[5, 0, 1.7, 0], [5, 0, -1.7, 0], [3.4, -2.5, 0, Math.PI / 2], [3.4, 2.5, 0, Math.PI / 2]]) g.tabuas(w, 1.9, x, .4, z, a, LAR, .28); g.telhadoX(5, 3.4, 1, 2.3, 0, .45, BRANCA); for (const s of [-1, 1]) g.oitaoX(3.4, 1, 2.3, s * 2.5, LAR); g.caixa(.7, 1, .1, 0, .9, 1.76, '#1c1a18'); g.add(new THREE.BoxGeometry(.6, .05, 1.7), M4(0, .28, 2.5, .33), COR('#8a5a35')); for (const x of [-1.6, 1.6]) { g.caixa(.9, .5, .1, x, 1.5, 1.76, '#2a2522'); } g.fim(); this.bloco(45, 46.4, 5.2, 3.6); this.tapa(o, 45, 46.4, 3, 3); }
   }
@@ -127,7 +130,7 @@ class Rancho {
     const c = COR(['#c23a34', '#2f8f63'][i % 2]), b = COR('#f4efe6'), n = 6, w = 1.25, d = .82, P = [], K = []; const q = (x0, z0, y0, x1, z1, y1, k) => { P.push([x0, y0, z0, x1, y1, z1, k]); };
     for (let a = 0; a < n; a++) for (let e = 0; e < 5; e++) q(x - w / 2 + a * w / n, z - d / 2 + e * d / 5, 0, x - w / 2 + (a + 1) * w / n, z - d / 2 + (e + 1) * d / 5, 0, (a + e) % 2); for (const [x0, y0, z0, x1, y1, z1, k] of P) { const G = new THREE.BufferGeometry().setFromPoints([V3(x0, 0, z0), V3(x0, 0, z1), V3(x1, 0, z0), V3(x1, 0, z0), V3(x0, 0, z1), V3(x1, 0, z1)]); G.computeVertexNormals(); g.add(G, M4(0, y + .8, 0), k ? c : b); }
     for (const s of [-1, 1]) { g.caixa(w, .24, .015, x, y + .68, z + s * d / 2, c.clone().lerp(b, .35)); g.caixa(.015, .24, d, x + s * w / 2, y + .68, z, c.clone().lerp(b, .35)); } for (const [u, v] of [[-.5, -.3], [.5, -.3], [-.5, .3], [.5, .3]]) g.poste(x + u, z + v, y + .78, .03, '#9a6a3c', 5);
-    for (const [u, s] of [[-.32, -1], [.32, -1], [-.32, 1], [.32, 1]]) { const X = x + u, Z = z + s * .72; g.caixa(.4, .05, .4, X, y + .46, Z, '#d1a964'); g.caixa(.4, .36, .04, X, y + .8, Z + s * .19, '#c79a55'); for (const [a, e] of [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]]) g.caixa(.035, y + (e * s > 0 ? .98 : .46), .035, X + a, (y + (e * s > 0 ? .98 : .46)) / 2, Z + e, '#b07a3f'); } const p = g.ponto(x, 0, z); o.obst.push([p.x, p.z, .75]);
+    for (const [u, s] of [[-.32, -1], [.32, -1], [-.32, 1], [.32, 1]]) { const X = x + u, Z = z + s * .72; if (y) { const a = g.ponto(X, 0, Z), b = g.ponto(X, 0, Z - s); this.cadeiras.push({ x: a.x, z: a.z, rumo: Math.atan2(b.x - a.x, b.z - a.z) }); } g.caixa(.4, .05, .4, X, y + .46, Z, '#d1a964'); g.caixa(.4, .36, .04, X, y + .8, Z + s * .19, '#c79a55'); for (const [a, e] of [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]]) g.caixa(.035, y + (e * s > 0 ? .98 : .46), .035, X + a, (y + (e * s > 0 ? .98 : .46)) / 2, Z + e, '#b07a3f'); } const p = g.ponto(x, 0, z); o.obst.push([p.x, p.z, .75]);
   }
   cercas(o, r) {
     const G = new Geo(), p = COR('#24272a'), q = COR('#2e3235'); for (const x of [-1.3, 1.3]) G.add(new THREE.BoxGeometry(.13, 1.5, .13), M4(x, .55, 0), q); for (const y of [.35, .72, 1.08]) G.add(new THREE.BoxGeometry(2.6, .15, .045), M4(0, y, .07), p); const L = [], C = []; // trecho de 2,6 m
@@ -186,7 +189,7 @@ class Rancho {
     planta([FLORA.bosque(r, '#41683a'), FLORA.bosque(r, '#587c40'), FLORA.bosque(r, '#4a7238')], alta); planta([FLORA.brenha(r, '#4c7638'), FLORA.brenha(r, '#64863f')], beira); planta([FLORA.brenha(r, '#4a7036'), FLORA.moita(r, '#5b8240')], baixa, false);
     alta.forEach(([x, z, e]) => { o.arvores.push([x, z, 1.7 * e]); o.obst.push([x, z, .42 * e]); o.tapa.push([x, z, 1.6 * e, 8]); }); beira.forEach(([x, z, e]) => { o.obst.push([x, z, 1 * e]); o.tapa.push([x, z, 1.7 * e, 2.8 * e]); if (e > .9) o.arvores.push([x, z, 1.2 * e]); }); baixa.forEach(([x, z, e]) => { o.obst.push([x, z, .6 * e]); o.tapa.push([x, z, 1.4 * e, 2 * e]); });
     // araucárias no pasto e no morro, palmeiras do terreiro, árvores de sombra
-    const ar = []; for (let i = 0; i < 6000 && ar.length < 34; i++) { const x = (r() - .5) * 236, z = (r() - .5) * 268, f = this.limite(x, z); if (f < -20 || f > 9 && r() < .93 || this.S(x, z) < 6 || this.caminho(x, z) < 3 || Math.abs(x + 12) < 14 && z > 80 || x > 0 && x < 60 && z > 55 && z < 116 || !longeDe(x, z, 3) || !livre(ar, x, z, 11)) continue; ar.push([x, z, .85 + r() * .5]); } planta([FLORA.araucaria(r)], ar);
+    const ar = []; for (let i = 0; i < 6000 && ar.length < 34; i++) { const x = (r() - .5) * 236, z = (r() - .5) * 268, f = this.limite(x, z); if (f < -20 || f > 9 && r() < .93 || this.S(x, z) < 6 || this.caminho(x, z) < 3 || Math.abs(x + 12) < 14 && z > 80 || x > 0 && x < 60 && z > 55 && z < 116 || x > 22 && x < 72 && z > 24 && z < 62 || !longeDe(x, z, 3) || !livre(ar, x, z, 11)) continue; ar.push([x, z, .85 + r() * .5]); } planta([FLORA.araucaria(r)], ar);
     const pal = [[1.5, 96, .72], [12, 95.5, .8], [27, 90, .75], [10.6, 90.5, .65], [28, 71, .7], [-1.4, 121, .7], [45, 96, .8]], som = [[9.5, 81.5, 1.1], [17.5, 78.6, .95], [28.5, 85, 1.15], [6.5, 52, 1.1], [1.6, 49, .9], [21, 38, .9], [55, 62, 1], [4.6, 37, .9], [78, 62, 1.1], [73, 8, 1.2], [80, -22, 1.2], [-58, 4, 1.2], [-62, -30, 1.1], [-46, -8, 1], [-39, 120.5, 1], [-37.8, 108, .8], [-76.4, 118, 1], [-76.3, 110, .9]].filter(([x, z]) => longeDe(x, z, .8)); planta([FLORA.coqueiro(r), FLORA.coqueiro(r)], pal); planta([FLORA.arvore(r, '#4d7a34', { R: 2.2, ach: .62, h: 6.4, n: 9 }), FLORA.arvore(r, '#5f8a3c', { R: 2, ach: .66, h: 6 })], som);
     ar.forEach(([x, z, e]) => { o.obst.push([x, z, .45 * e]); o.arvores.push([x, z, 1.5 * e]); o.tapa.push([x, z, 1.4 * e, 10]); }); pal.forEach(([x, z, e]) => { o.obst.push([x, z, .3]); o.tapa.push([x, z, .7, 7]); }); som.forEach(([x, z, e]) => { o.obst.push([x, z, .4]); o.arvores.push([x, z, 2.2 * e]); o.tapa.push([x, z, 2 * e, 8]); });
     // taboa, capim alto na beira, vitória no laguinho, galhada caída onde mora a traíra
@@ -229,9 +232,9 @@ const RANCHO_BICHOS = [
   { tipo: 'ganso', n: 3, area: [0, 42, 6, 56] }, { tipo: 'pato', n: 3, area: [-3, 62, 5, 71] }, { tipo: 'gato', n: 1, area: [28, 94, 34, 99] }, { tipo: 'gato', n: 1, area: [34, 62, 40, 66] }, { tipo: 'cachorro', n: 1, area: { x: 5, z: 88, r: 5 } },
 ];
 const RANCHO_GENTE = [
-  { modo: 'anda', rota: [[7, 70], [8.4, 50], [14.5, 32], [25, 19]], vai_e_volta: true }, { modo: 'anda', rota: [[7.9, 70.6], [9.3, 50.4], [15.4, 32.6], [25.6, 19.8]], vai_e_volta: true },
+  { modo: 'anda', rota: [[7, 70], [8.4, 50], [14.5, 32], [25, 19]], vai_e_volta: true }, { modo: 'anda', rota: [[7.9, 70.6], [9.3, 50.4], [15.4, 32.6], [25.6, 19.8]], com: 0 },
   { modo: 'anda', rota: [[-24, 96], [-66, 96.2]], vai_e_volta: true }, { modo: 'anda', rota: [[14, 61.5], [44, 57.6], [68, 55.4]], vai_e_volta: true },
-  { modo: 'pescando', x: -45, z: 94, rumo: Math.PI }, { modo: 'pescando', x: -62.5, z: 94.1, rumo: Math.PI + .2 }, { modo: 'pescando', x: -78.6, z: 80, rumo: -Math.PI / 2 },
+  { modo: 'pescando', x: -45, z: 94, rumo: Math.PI }, { modo: 'pescando', x: -62.5, z: 94.1, rumo: Math.PI + .2, cadeira: '#2f6fa8' }, { modo: 'pescando', x: -78.6, z: 80, rumo: -Math.PI / 2 },
   { modo: 'parado', x: 18.9, z: 70.6, rumo: -1.1 }, { modo: 'conversa', x: 9.6, z: 100.2, rumo: .8 }, { modo: 'conversa', x: 10.4, z: 101, rumo: .8 + Math.PI },
   { modo: 'parado', x: 71.6, z: 52.4, rumo: 2.5 }, { modo: 'parado', x: 24.2, z: 30, rumo: Math.PI / 2 },
   { modo: 'crianca', x: 17, z: 82, rumo: 2 }, { modo: 'crianca', x: 21, z: 86, rumo: -1 }, { modo: 'crianca', x: 24, z: 32.4, rumo: Math.PI / 2 },

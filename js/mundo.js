@@ -494,11 +494,11 @@ function criaMundo(L) {
     atualiza(t, dt, foco) {
       U.uT.value = t; ceu.position.copy(foco).setY(0);
       luz.target.position.copy(foco); luz.position.copy(foco).addScaledVector(sol, 80);
-      moveis.forEach(f => f(t)); ponte?.quadro(dt); foz?.quadro?.(t, dt, foco);
+      moveis.forEach(f => f(t)); ponte?.quadro(dt); foz?.quadro?.(t, dt, foco); foz?.gente?.forEach(q => q.atualiza(t, dt, foco));
       for (let i = 0; i < NP; i++) if (pl[i] > 0) { pl[i] -= dt; pv[i * 3 + 1] -= 9 * dt; for (let k = 0; k < 3; k++) pp[i * 3 + k] += pv[i * 3 + k] * dt; pt[i] = lim(pl[i] * 2.4, 0, 1); if (pl[i] <= 0 || pp[i * 3 + 1] < -.05) { pl[i] = 0; pp[i * 3 + 1] = -99; } }
       gP.attributes.position.needsUpdate = gP.attributes.v.needsUpdate = true;
     },
-    libera() { foz?.bichos?.remove(); foz?.gente?.remove(); lixo.forEach(o => o.dispose()); cena.traverse(o => o.isInstancedMesh && o.dispose()); sh.map && sh.map.dispose(); },
+    libera() { foz?.gente?.forEach(q => q.remove()); lixo.forEach(o => o.dispose()); cena.traverse(o => o.isInstancedMesh && o.dispose()); sh.map && sh.map.dispose(); },
   };
 }
 
