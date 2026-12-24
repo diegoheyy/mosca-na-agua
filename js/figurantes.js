@@ -98,6 +98,7 @@ class Figurantes {
       if (e.modo === 'anda') { const [x, z] = e.rota[0], [x1, z1] = e.rota[1] || e.rota[0]; b.i = 1 % e.rota.length; b.poe(x, z, rumoA({ x, z }, x1, z1)); } else { b.poe(e.x, e.z, e.rumo || 0); if (e.modo === 'crianca') { b.casa = [e.x, e.z]; b.gx = e.x; b.gz = e.z; } else { b.ob = [e.x, e.z, .24]; b.ob.bicho = 1; o.obst.push(b.ob); } } b.yA = b.yaw; if (e.modo === 'pescando') this.linha(b); this.l.push(b);
     });
     this.l.forEach(b => { if (b.e_.com !== undefined) b.par = this.l[b.e_.com]; if (b.modo === 'conversa') b.amigos = this.l.filter(q => q !== b && /conversa|sentado|parado/.test(q.modo) && Math.hypot(q.p.x - b.p.x, q.p.z - b.p.z) < 3.2); });
+    this.l.forEach(b => { for (let i = 0; i < 9; i++) { b.t += .25; this.pose(b, .25, null); } }); // já nascem na pose, sem piscar de braço aberto na primeira vez que aparecem
   }
   /* linha e boia de quem pesca: procura a água à frente */
   linha(b) {
