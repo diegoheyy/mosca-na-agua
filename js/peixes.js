@@ -127,18 +127,21 @@ const volta = a => ((a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 /* Cardume: um guia invisível percorre a margem; os peixes nadam em formação atrás dele. */
 class Cardume {
   constructor(mundo, jogo, id) { this.m = mundo; this.j = jogo; this.id = id; this.f = PEIXES[id]; this.px = []; this.c = V3(); this.alvo = V3(); this.rumo = 0; this.vel = .4; this.t = 0; this.fase = Math.random() * 9; this.perto = false; this.passadas = 0; this.pressa = 0; }
-  entra(p, rapido) { p.car = this; const n = this.px.length, e = Math.max(...this.px.map(x => x.esc), p.esc), l = n % 2 ? 1 : -1, k = Math.ceil(n / 2); p.lx = n ? l * k * (.42 + e * .5) + (Math.random() - .5) * .3 : 0; p.lz = n ? -k * (.5 + e * .75) - Math.random() * .4 : 0; this.px.push(p); if (!rapido) { this.vaga(p, p.p); p.rumo = this.rumo; p.surge = 0; } }
+  get barco() { const b = this.j.barco; return b?.dentro ? b : null; } // com o pescador embarcado, os cardumes acompanham o caiaque
+  lugarNaFila(p, n) { const e = Math.max(...this.px.map(x => x.esc), p.esc), l = n % 2 ? 1 : -1, k = Math.ceil(n / 2); p.lx = n ? l * k * (.42 + e * .5) + (Math.random() - .5) * .3 : 0; p.lz = n ? -k * (.5 + e * .75) - Math.random() * .4 : 0; }
+  entra(p, rapido) { p.car = this; this.lugarNaFila(p, this.px.length); this.px.push(p); if (!rapido) { this.vaga(p, p.p); p.rumo = this.rumo; p.surge = 0; } }
   sai(p) { this.px = this.px.filter(x => x !== p); }
   get raso() { return .5 + Math.max(.3, ...this.px.map(p => p.esc)) * .16; } // água mínima para o grupo
-  fundoOk(x, z) { return Math.abs(x) < 132 && Math.abs(z) < 132 && this.m.alt(x, z) < -this.raso && this.m.S(x, z) > -46; }
+  fundoOk(x, z) { return Math.abs(x) < 132 && Math.abs(z) < 132 && this.m.alt(x, z) < -this.raso && (this.m.S(x, z) > (this.barco && !this.m.praia ? -999 : -46)); }
   vaga(p, o) { const s = Math.sin(this.rumo), c = Math.cos(this.rumo), T = this.j.T, lx = p.lx + Math.sin(T * .31 + p.k) * .22, lz = p.lz + Math.sin(T * .23 + p.k * 2) * .3; return o.set(this.c.x + s * lz + c * lx, 0, this.c.z + c * lz - s * lx); }
   livre(a, b, q, r) { // o caminho passa por água funda o bastante e longe do pescador?
     for (let i = 1; i <= 8; i++) { const t = i / 8, x = mix(a.x, b.x, t), z = mix(a.z, b.z, t); if (!this.fundoOk(x, z)) return false; if ((x - q.x) ** 2 + (z - q.z) ** 2 < Math.min(r * r, (a.x - q.x) ** 2 + (a.z - q.z) ** 2 - .5)) return false; } return true;
   }
   rota() {
     const cv = this.j.ceva; if (cv?.ativa && (this.f.come.racao || 0) > .3) for (let i = 0; i < 30; i++) { const g = Math.random() * TAU, r = 1 + Math.random() * 1.7, x = cv.c.x + Math.sin(g) * r, z = cv.c.z + Math.cos(g) * r; if (!this.fundoOk(x, z) || Math.hypot(x - this.c.x, z - this.c.z) < 1.7) continue; this.alvo.set(x, 0, z); this.t = 7; this.perto = true; this.passadas = 0; this.pressa = this.c.distanceTo(cv.c) > 5 ? 1 : 0; return true; }
-    const j = this.j, q = j.pescador.p, outros = j.cardumes.filter(c => c !== this && c.perto).length; this.passadas = this.perto ? this.passadas + 1 : 0; this.perto = outros < 2 || this.perto && outros < 3 && this.passadas < 4; const [a, b] = this.perto ? [9, 19] : [24, 40], o = V3(); this.t = 26; this.pressa = 0;
-    for (let i = 0; i < 70; i++) { const g = Math.random() * TAU, r = a + Math.random() * (b - a) + (i > 45 ? (i - 45) * .6 : 0); o.set(q.x + Math.sin(g) * r, 0, q.z + Math.cos(g) * r); if (o.distanceTo(this.c) < 5 || !this.livre(this.c, o, q, LONGE + 1)) continue; this.alvo.copy(o); return true; }
+    const j = this.j, q = j.pescador.p, pertoDe = this.barco ? 9.5 : LONGE + 1, outros = j.cardumes.filter(c => c !== this && c.perto).length; this.passadas = this.perto ? this.passadas + 1 : 0; this.perto = outros < 2 || this.perto && outros < 3 && this.passadas < 4; let [a, b] = this.perto ? [9, 19] : [24, 40]; const o = V3(); this.t = 26; this.pressa = 0;
+    if (this.barco) { this.perto = outros < 3 || this.perto && outros < 4 && this.passadas < 5; [a, b] = this.perto ? [10.5, 20] : [26, 38]; }
+    for (let i = 0; i < 70; i++) { const g = Math.random() * TAU, r = a + Math.random() * (b - a) + (i > 45 ? (i - 45) * .6 : 0); o.set(q.x + Math.sin(g) * r, 0, q.z + Math.cos(g) * r); if (o.distanceTo(this.c) < 5 || !this.livre(this.c, o, q, pertoDe)) continue; this.alvo.copy(o); return true; }
     for (let i = 0; i < 40; i++) { const g = Math.random() * TAU, r = 3 + Math.random() * 7; o.set(this.c.x + Math.sin(g) * r, 0, this.c.z + Math.cos(g) * r); if (this.fundoOk(o.x, o.z) && o.distanceTo(q) > Math.min(LONGE, this.c.distanceTo(q))) { this.alvo.copy(o); return true; } } return false;
   }
   poe(perto, de) { // coloca o grupo num ponto novo; os peixes surgem do fundo, sem aparecer de repente
@@ -146,13 +149,27 @@ class Cardume {
     for (let i = 0; i < 260 && !ok; i++) { const g = Math.random() * TAU, r = a + Math.random() * (b - a) + i * .06, x = q.x + Math.sin(g) * r, z = q.z + Math.cos(g) * r; if (this.fundoOk(x, z) && (!P || Math.hypot(P.x - x, P.z - z) > 9)) { this.c.set(x, 0, z); ok = true; } }
     if (!ok) this.c.set(q.x, 0, q.z - 20); this.rumo = Math.random() * TAU; this.perto = perto; this.t = 0; for (const p of this.px) { if (p.est === 'fisgado' || p.est === 'foto') continue; this.vaga(p, p.p); p.p.y = Math.max(-1.6, this.m.alt(p.p.x, p.p.z) + .1); p.rumo = this.rumo; p.surge = 0; p.est = 'nada'; }
   }
+  /* com o caiaque longe, o cardume afunda, some e reaparece à frente de quem rema, sempre à distância de arremesso */
+  acompanha(b, q, dq, dt) {
+    if (this.some) { if (this.px.every(p => p.surge <= 0 || !/nada|foge/.test(p.est))) { this.some = false; this.reaparece(b, q); } return; }
+    if (this.pressa || this.px.some(p => !/nada|foge/.test(p.est))) return; const ceva = this.j.ceva; if (ceva?.ativa && this.c.distanceTo(ceva.c) < 9) return;
+    const perto = this.j.cardumes.filter(x => x !== this && !x.some && Math.hypot(x.c.x - q.x, x.c.z - q.z) < 23).length; this.longeT = dq > 27 && perto < 3 || dq > 46 ? (this.longeT || 0) + dt : 0; if (this.longeT > .8) { this.longeT = 0; this.some = true; }
+  }
+  reaparece(b, q) {
+    const rema = Math.abs(b.v) > .8, u = b.a + (b.v < 0 ? Math.PI : 0), outros = this.j.cardumes.filter(x => x !== this && !x.some); let ok = false;
+    for (let i = 0; i < 160 && !ok; i++) { const g = rema && i < 90 ? u + (Math.random() - .5) * 2 : Math.random() * TAU, r = rema ? 17 + Math.random() * 8 : 11 + Math.random() * 9, x = q.x + Math.sin(g) * r, z = q.z + Math.cos(g) * r; if (this.fundoOk(x, z) && (i > 110 || !outros.some(c => Math.hypot(c.c.x - x, c.c.z - z) < 6))) { this.c.set(x, 0, z); ok = true; } }
+    if (!ok) { this.poe(true); return; }
+    this.rumo = Math.random() * TAU; this.perto = true; this.passadas = 0; this.t = 0; const fundo = this.m.S(this.c.x, this.c.z) < -26 && !this.m.praia; // no meio do lago ficam os maiores
+    this.px.forEach((p, i) => { if (!/nada|foge/.test(p.est)) return; if (fundo && !p.meio) p.novoPorte(.8); p.meio = fundo; this.lugarNaFila(p, i); this.vaga(p, p.p); p.p.y = Math.max(-1.6, this.m.alt(p.p.x, p.p.z) + .1); p.rumo = this.rumo; p.surge = 0; p.est = 'nada'; p.recusa = 0; });
+  }
   chama(p) { this.pressa = 1; this.alvo.set(p.x, 0, p.z); this.t = 16; this.perto = true; } // passa perto da mosca
   foge(o) { const d = Math.atan2(this.c.x - o.x, this.c.z - o.z); this.rumo = d; this.pressa = 0; this.perto = false; this.susto = 5; for (let k = 16; k > 2; k -= 2) for (const g of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const x = this.c.x + Math.sin(d + g) * k, z = this.c.z + Math.cos(d + g) * k; if (this.fundoOk(x, z)) { this.alvo.set(x, 0, z); this.t = 9; return; } } }
   atualiza(dt) {
     const j = this.j, m = this.m, q = j.pescador.p, c = this.c; this.t -= dt; this.susto = Math.max(0, (this.susto || 0) - dt); const dq = c.distanceTo(V3(q.x, 0, q.z));
-    if (dq > 58 && !this.pressa) this.poe(j.cardumes.filter(x => x !== this && x.perto).length < 2);
+    const bc = this.barco; if (bc) this.acompanha(bc, q, dq, dt); else this.some = false;
+    if (dq > 58 && !this.pressa && !this.some) this.poe(j.cardumes.filter(x => x !== this && x.perto).length < 2);
     const d = Math.hypot(this.alvo.x - c.x, this.alvo.z - c.z); if (d < 1.6 || this.t <= 0) this.rota();
-    let g = Math.atan2(this.alvo.x - c.x, this.alvo.z - c.z); if (dq < LONGE && !j.demo) { const f = Math.atan2(c.x - q.x, c.z - q.z); g += volta(f - g) * lim((LONGE - dq) / 2.5, 0, .85); } // contorna o pescador
+    let g = Math.atan2(this.alvo.x - c.x, this.alvo.z - c.z); const guarda = bc ? 9.5 : LONGE; if (dq < guarda && !j.demo) { const f = Math.atan2(c.x - q.x, c.z - q.z); g += volta(f - g) * lim((guarda - dq) / 2.5, 0, .85); } // contorna o pescador
     const parado = !this.pressa && !this.susto && Math.sin(j.T * .19 + this.fase) > .62; this.vel = mix(this.vel, this.susto ? 2.6 : this.pressa ? 1.7 : parado ? .1 : .34 + .3 * this.f.forca, dt * 1.6); this.parado = parado;
     this.rumo += lim(volta(g - this.rumo), -1, 1) * dt * (this.susto || this.pressa ? 2 : .75); const x = c.x + Math.sin(this.rumo) * this.vel * dt, z = c.z + Math.cos(this.rumo) * this.vel * dt; if (this.fundoOk(x, z) || !this.fundoOk(c.x, c.z)) { c.x = x; c.z = z; } else { this.rumo += dt * 1.6; if (this.t < 25) this.rota(); }
   }
@@ -164,6 +181,7 @@ class Peixe {
     this.cm = comprimento(id, this.kg); this.g = modeloPeixe(id); this.esc = Math.max(.2, this.cm / 100 * 1.12); this.g.scale.setScalar(this.esc); mundo.cena.add(this.g); this.so = vultoPeixe(this.g, id, mundo); mundo.cena.add(this.so);
     this.p = V3(); this.rumo = 0; this.k = Math.random() * 9; this.fase = Math.random() * 9; this.est = 'nada'; this.t = 0; this.curva = 0; this.recusa = 0; this.alvo = V3(); this.vel = .3; this.inc = 0; this.surge = 1; this.focinha = 0; this.lx = this.lz = 0;
   }
+  novoPorte(k) { const [a, b] = this.f.kg; this.kg = a + (b - a) * Math.pow(Math.random(), k); this.r = (this.kg - a) / (b - a); this.cm = comprimento(this.id, this.kg); this.esc = Math.max(.2, this.cm / 100 * 1.12); this.g.scale.setScalar(this.esc); }
   assusta(o, f = 1) { // o susto passa para o cardume inteiro
     if (this.est === 'fisgado' || this.est === 'foto') return; const c = this.car; if (c && !c.susto) c.foge(o);
     for (const p of c ? c.px : [this]) if (p.est !== 'fisgado' && p.est !== 'foto' && (p === this || p.p.distanceTo(this.p) < 7)) { p.est = 'foge'; p.t = 1.5 + Math.random() * f; p.recusa = 9; const d = Math.atan2(p.p.x - o.x, p.p.z - o.z) + (Math.random() - .5) * .5; p.alvo.set(p.p.x + Math.sin(d) * 14, 0, p.p.z + Math.cos(d) * 14); }
@@ -172,7 +190,7 @@ class Peixe {
   segue(certo) { this.est = 'segue'; this.t = 8; this.pac = 0; this.recusa = 0; this.certo = certo; this.focinha = 0; this.j.aviso('viu', this); }
   volta_(rec) { this.recusa = rec; this.est = 'nada'; this.t = 0; }
   atualiza(dt, T) {
-    const j = this.j, m = this.m, mk = j.moscaAgua, P = j.pescador.p, car = this.car; this.t -= dt; this.recusa = Math.max(0, this.recusa - dt); if (this.sai) { this.surge -= dt * .3; if (this.surge <= 0) { this.surge = 0; return j.renova(this); } } else this.surge = Math.min(1, this.surge + dt * .7); let vel = .4, giro = 2.2, inc = 0, prof = -.42 - this.esc * .1; const fundo = m.alt(this.p.x, this.p.z), chao = fundo + this.esc * .15 + .04; if (FUNDO.test(this.id)) prof = Math.max(-1.15, chao + .06); const cv = !this.sai && this.est === 'nada' && j.ceva?.perto(this.p) ? j.ceva : null; if (cv) prof = -.24 - this.esc * .08;
+    const j = this.j, m = this.m, mk = j.moscaAgua, P = j.pescador.p, car = this.car; this.t -= dt; this.recusa = Math.max(0, this.recusa - dt); if (this.sai) { this.surge -= dt * .3; if (this.surge <= 0) { this.surge = 0; return j.renova(this); } } else if (car.some && /nada|foge/.test(this.est)) this.surge = Math.max(0, this.surge - dt * .8); else this.surge = Math.min(1, this.surge + dt * .7); let vel = .4, giro = 2.2, inc = 0, prof = -.42 - this.esc * .1; const fundo = m.alt(this.p.x, this.p.z), chao = fundo + this.esc * .15 + .04; if (FUNDO.test(this.id)) prof = Math.max(-1.15, chao + .06); const cv = !this.sai && this.est === 'nada' && j.ceva?.perto(this.p) ? j.ceva : null; if (cv) prof = -.24 - this.esc * .08;
     if (!j.demo && /nada|segue/.test(this.est)) { // passo pesado ou perto demais espanta; devagar, dá para chegar
       const d = Math.hypot(P.x - this.p.x, P.z - this.p.z), r = 2.6 + (m.alt(P.x, P.z) < -.05 ? (j.pescador.ruido ?? j.pescador.vel) * 1.5 : j.pescador.vel * .5); if (d < r && this.est !== 'segue') { this.assusta(P); j.aviso('espantou', this); }
     }
