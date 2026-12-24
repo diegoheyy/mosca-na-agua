@@ -1,6 +1,6 @@
 # Mosca n'Água
 
-Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: oito lagos (quatro deles pesqueiros com ceva de ração, três no Paraná), um rio com bananal e ponte, uma foz ao nascer do sol, duas praias, 34 peixes, 24 iscas em três tamanhos e três cores, quatro varas, caiaque e oito personagens.
+Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: oito lagos (quatro deles pesqueiros com ceva de ração, três no Paraná), um rancho com quatro águas e uma vila de animais para visitar, um rio com bananal e ponte, uma foz ao nascer do sol, duas praias, 34 peixes, 24 iscas em três tamanhos e três cores, quatro varas, caiaque e dez personagens.
 
 **Jogar:** https://diegoheyy.github.io/mosca-na-agua/
 
@@ -17,6 +17,7 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | Q / E | corrigir a linha na água |
 | Shift | correr |
 | B | subir e descer do caiaque (perto dele) |
+| X | fazer carinho no bicho mais perto (no Rancho) |
 | G | jogar ração (nos pesqueiros) |
 | F | vara, iscas, tamanho e cor |
 | Esc | pausa |
@@ -27,11 +28,13 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 
 **Ponte:** no Rio das Bananeiras dá para atravessar a ponte e pescar de cima dela; o peixe sobe num passaguá de corda.
 
+**Rancho:** dá para andar por tudo: celeiro, chiqueiro, galinheiro, pasto, parquinho, restaurante e a trilha em volta do lago. Cada água tem os seus peixes: traíra no mato do lago grande, só tilápia num tanque, filhotes de black bass no laguinho e carpas no tanque do fundo. No meio da mata a árvore de trás enrosca a linha: use o roll cast ou vá de caiaque.
+
 **São Chico:** na Barra de São Chico dá para andar no gramado e em cima das pedras, e chegar aos bancos de areia a pé ou de caiaque.
 
 **Zoom na isca:** a câmera chega perto quando vem peixe grande ou quando a isca está parada. Desliga na pausa.
 
-**Até onde dá para ir:** cada lugar acaba em algo que se vê: mata fechada nos lagos, corredeira no rio, costão e recife na praia, barra de areia e rua sem saída em São Chico.
+**Até onde dá para ir:** cada lugar acaba em algo que se vê: mata fechada nos lagos, mata, cerca e porteira no Rancho, corredeira no rio, costão e recife na praia, barra de areia e rua sem saída em São Chico.
 
 **Pesca no visual:** os peixes nadam em cardume. Chegue devagar, mire no que tem a etiqueta e pouse a mosca à frente dele.
 
