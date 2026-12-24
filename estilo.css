@@ -173,7 +173,7 @@ h1{font-size:clamp(44px,7.4vw,92px);letter-spacing:-.015em;text-shadow:0 3px 0 #
 #peixes{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:9px}#peixes li{padding:4px 11px 10px}#peixes b{font-size:16px}#peixes :is(em,small){font-size:13px}
 .aula{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;font-size:14.5px;line-height:1.4}.aula ol{gap:9px}.aula ol li{padding-left:38px}.aula ol li::before{width:28px;height:28px;font-size:16px;line-height:28px}.aula ol b{font-size:16px}
 }
-@media(max-height:520px) and (max-width:730px){#menu h1{font-size:23px;flex:none}#menu header{gap:8px}#menu .linha{gap:6px}#menu .linha .bt{font-size:13px;padding:6px 11px}#bGente b{font-size:13px}#gente b{font-size:13.5px}#gente small{font-size:11.5px}}
+@media(max-height:520px) and (max-width:730px){#menu h1{font-size:23px;flex:none}#menu header{gap:8px}#menu .linha{gap:6px}#menu .linha .bt{font-size:13px;padding:6px 11px}#bGente b{font-size:13px}#gente{gap:6px;grid-auto-columns:minmax(66px,1fr)}#gente button{padding:0 2px 8px}#gente b{font-size:12.5px}#gente small{font-size:11.5px}}
 
 /* anel de foco: um lugar só para olhar */
 #foco{left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;--k:#fff;transition:opacity .15s}#foco.on{opacity:1}#foco.vai{--k:#8dff5a}#foco.para{--k:#ff5a3c}
