@@ -26,6 +26,7 @@ class Som {
       arranca: () => { this.sopro(2400, 4200, .55, .22, 3); this.tom(300, .3, .1, 'sawtooth', 620); }, alerta: () => { this.tom(70, .16, .4, 'sine', 48); this.tom(1500, .05, .05, 'triangle', 1500); },
       salta: () => { this.sopro(900, 1600, .3, .5, .5); }, cai: () => { this.sopro(700, 180, .65, .75, .5); this.tom(90, .3, .35, 'sine', 45); }, atira: () => { this.sopro(700, 2600, .95, .26 * k, 1.6); for (let i = 0; i < 9; i++) this.tom(1500 + i * 60, .02, .022, 'square', 1100, .04 + i * i * .009); }, rompe: () => { this.sopro(4200, 1200, .09, .8, .8); this.tom(220, .5, .14, 'triangle', 98); }, clique: () => this.tom(2600, .018, .045 * k, 'square', 1700), botao: () => this.tom(660, .07, .06, 'triangle', 880), passo: () => this.sopro(500, 240, .2, .1 * k, .7),
       vitoria: () => [0, 4, 7, 12, 16].forEach((s, i) => this.corda(294 * 2 ** (s / 12), 1.1, i * .1)), bom: () => { this.tom(1046, .2, .06, 'sine', 1046); this.tom(1568, .28, .05, 'sine', 1568, .06); },
+      ploc: () => { this.tom(430, .07, .3, 'sine', 95); this.tom(150, .15, .42, 'sine', 62, .015); this.tom(260, .08, .11, 'sine', 620, .09); this.sopro(900, 260, .2, .3, .7); }, glup: () => { this.tom(300, .08, .2, 'sine', 90); this.tom(210, .07, .07, 'sine', 460, .08); },
     }; S[n] && S[n]();
   }
   quadro(giro, clima = 0, abafa = false) { // giro: velocidade da carretilha 0..1

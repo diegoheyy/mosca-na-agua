@@ -60,7 +60,7 @@ class Jogo {
     l.laco(ps.ponta, u, 1, .1, mix((2.1 - ps.ponta.y) / l.L, (.45 - ps.ponta.y) / l.L, suave(.15, .8, s)), cai * cai * 1.15, dt, 24); if (s >= 1) this.tocaAgua();
   }
   tocaAgua() { // a mosca chegou: como ela pousa decide o resto
-    const l = this.linha, ps = this.pescador, m = this.mundo, P = ps.p, p = l.p[NL - 1], ag = m.alt(p.x, p.z) < -.08; for (const v of l.v) v.multiplyScalar(.15); l.L = Math.min(l.L, ps.ponta.distanceTo(p) * 1.015); this.estado('agua'); l.fundoMosca = 0; this.arr = 0; this.quieta = 0; this.vidaT = 9; this.semNada = 0; if (ag) { const leve = this.q >= .7; this.novoPouso = leve ? 1 : 2; m.anel(p.x, p.z, leve ? .4 : 1.3); this.som(leve ? 'pousa' : 'tapa'); if (!leve) { m.respingo(p.x, .05, p.z, 14, 1.7); this.assustaPerto(p, 5); this.fala('Pouso pesado: assustou os peixes de perto', 'ruim'); } if (this.salvo.aula < 1 && !this.demo) { this.salvo.aula = 1; this.salva(); } } else if (!this.demo) this.fala('A mosca caiu em terra', 'ruim'); 
+    const l = this.linha, ps = this.pescador, m = this.mundo, P = ps.p, p = l.p[NL - 1], ag = m.alt(p.x, p.z) < -.08; for (const v of l.v) v.multiplyScalar(.15); l.L = Math.min(l.L, ps.ponta.distanceTo(p) * 1.015); this.estado('agua'); l.fundoMosca = l.sobe = 0; this.arr = 0; this.quieta = 0; this.vidaT = 9; this.semNada = 0; if (ag) { const leve = this.q >= .7; this.novoPouso = leve ? 1 : 2; m.anel(p.x, p.z, (leve ? .4 : 1.3) * lim(l.isca.porte, .45, 1.4)); l.isca.pousa(leve); this.som(leve ? 'pousa' : 'tapa'); if (!leve) { m.respingo(p.x, .05, p.z, 14, 1.7); this.assustaPerto(p, 5); this.fala('Pouso pesado: assustou os peixes de perto', 'ruim'); } if (this.salvo.aula < 1 && !this.demo) { this.salvo.aula = 1; this.salva(); } } else if (!this.demo) this.fala('A mosca caiu em terra', 'ruim'); 
     if (ag && !this.demo) this.medeLance(Math.hypot(p.x - P.x, p.z - P.z), this.q >= .7);
   }
   medeLance(d, leve) { // distância do arremesso, com recorde guardado
@@ -77,8 +77,12 @@ class Jogo {
     if (this.est === 'tras' || this.est === 'frente') { if (this.t < .42 && !this.usouHaul) { this.usouHaul = true; this.haul = Math.min(2, this.haul + 1); this.pescador.tracao = 1; this.som('puxa'); this.fala('Dupla tração', 'ok'); } return; }
     if (this.est !== 'agua' || this.puxT > 0) return; if (this.batida) return this.fisga('linha');
     const l = this.linha, m = this.mosca; { const es = m.acao === 'estalo'; this.puxT = es ? .4 : .34; l.falta = Math.min(.8, l.falta + (es ? .34 : .46)); l.ritmo = es ? 3 : 1.5; } this.pescador.puxao = 1; this.vidaT = 0; this.quieta = 0; this.arr = Math.max(0, this.arr - .3); this.som('puxa'); const f = l.p[NL - 1];
-    if (this.moscaAgua?.ok) { if (m.id === 'popper') { this.som('pop'); this.mundo.anel(f.x, f.z, 1.1); this.mundo.respingo(f.x, .05, f.z, 12, 1.9); } else if (m.flutua) this.mundo.anel(f.x, f.z, .35); l.fundoMosca = Math.min(-.12, l.fundoMosca + .16); }
+    if (this.moscaAgua?.ok) { this.iscaPuxada(f); l.sobe = .16; }
     if (l.L - l.falta < 3.4) { this.recolhe(); this.fala('Linha recolhida'); }
+  }
+  iscaPuxada(f) { // cada tipo de isca mexe na água do seu jeito
+    const i = this.linha.isca, a = this.linha.p[0], d = V3(a.x - f.x, 0, a.z - f.z).normalize(); i.puxa(d, this.mundo.ondaY(f.x, f.z));
+    if (i.tipo === 'popper') { this.som(i.id === 'popper' ? 'ploc' : 'glup'); this.mundo.anel(f.x, f.z, i.id === 'popper' ? .7 : .45); } else if (i.flutua) this.mundo.anel(f.x, f.z, .3 * lim(i.porte, .5, 1.2));
   }
   recolhe() { this.linha.L = 2.3; this.linha.falta = 0; this.emenda = null; this.batida = null; this.semBatida(); this.moscaAgua = null; this.estado('andar'); }
   /* correção da linha (mending): a vara levanta a barriga e a deita do lado de onde vem o vento. s: -1 esquerda, 1 direita, 0 escolhe sozinho */
