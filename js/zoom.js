@@ -17,7 +17,7 @@ const ZOOM = {
       const anda = Math.hypot(this.manche.x, this.manche.y) > .25 || this.k.KeyW || this.k.KeyA || this.k.KeyS || this.k.KeyD, desvio = Math.abs(volta(Math.atan2(f.x - P.x, f.z - P.z) - this.camY)), mo = this.t > 1.3 && this.motivoZoom(Z);
       if (anda || desvio > (Z.on ? .62 : .4) || d < (Z.on ? 5 : 6.8) || !this.moscaAgua?.ok) { Z.on = false; Z.peixe = null; }
       else if (mo) { Z.on = true; Z.espera = 2.6; Z.peixe = mo.p; } else if ((Z.espera -= dt) <= 0) { Z.on = false; Z.peixe = null; }
-    } else { Z.espera -= dt; if (e !== 'briga' || Z.espera <= 0) { Z.on = false; Z.peixe = null; } if (e !== 'briga') sair = 1.7; }
+    } else { Z.espera -= dt; if (e !== 'briga' || Z.espera <= 0) { Z.on = false; Z.peixe = null; } if (e !== 'briga') sair = 2.6; }
     if (!(e === 'agua' && this.batida)) Z.u = lim(Z.u + (Z.on ? dt / 2.6 : -dt / sair), 0, 1); if (!Z.u) { this.lupa = 1; Z.novo = true; return fov; }
     // foco e tamanho do quadro andam macio, para a puxada da linha não sacudir a imagem
     const q = Z.peixe, a = this.cam.aspect, alvo = V3(f.x, 0, f.z); let H = 3.2; if (q) { const s = Math.hypot(q.p.x - f.x, q.p.z - f.z); alvo.lerp(V3(q.p.x, 0, q.p.z), .5); H = Math.max(2.5 + q.esc * 1.3, (s + q.esc) * 1.55 / Math.min(a, 1.9)); } if (a < .8) H *= 1.5;
