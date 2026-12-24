@@ -4,7 +4,7 @@ const CLIPE = {
   clima() { const e = this.est, b = this.briga; if (this.demo) return 0; if (b) return b.arr && b.t > 3 || b.en < .45 || b.modo === 'salto' || b.t > 12 ? 5 : 4; if (e === 'rede') return 6; if (e === 'foto') return 7; if (e === 'agua') return this.batida || this.peixes.some(p => p.est === 'segue') ? 3 : 2; return /tras|frente|rola|pousa/.test(e) ? 2 : 1; },
   tempos() { const t = this.somx.tr; return t && this.somx.liga && this.somx.musica && t.c.state === 'running' ? t.tempos() : this.T * BPM / 60; },
   ritmo() { // velocidade do tempo: acelera e freia nos momentos fortes
-    const b = this.briga; if (CALMO) return 1; if (b) return b.modo === 'salto' ? (Math.abs(b.vy) < 1.9 ? .32 : .78) : b.t < .32 ? .4 : 1; if (this.est === 'rede') return this.redeT > 1.55 && this.redeT < 1.95 ? .45 : 1; if (this.est === 'solta' && this.cena.ar) return Math.abs(this.cena.v.y) < 1.6 ? .45 : .85; return 1;
+    const b = this.briga; if (CALMO) return 1; if (!this.salvo.clipe) return b?.modo === 'salto' ? .72 : 1; if (b) return b.modo === 'salto' ? (Math.abs(b.vy) < 1.9 ? .32 : .78) : b.t < .32 ? .4 : 1; if (this.est === 'rede') return this.redeT > 1.55 && this.redeT < 1.95 ? .45 : 1; if (this.est === 'solta' && this.cena.ar) return Math.abs(this.cena.v.y) < 1.6 ? .45 : .85; return 1;
   },
   cameraBriga(pos, olha, retrato) {
     const b = this.briga, P = this.pescador.p, q = b.px.p, m = this.mundo, v = V3(q.x - P.x, 0, q.z - P.z), n = Math.max(.5, v.length()); v.multiplyScalar(1 / n); const r = V3(-v.z, 0, v.x), Y = Math.max(P.y, -1), tp = this.tempos(), bar = Math.floor(tp / 4), c = b.dir_ ||= { i: 0, bar, cine: 'rosto', ate: b.t + .75, ult: 0 };

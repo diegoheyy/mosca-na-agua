@@ -83,8 +83,8 @@ const PUCA_E_SOLTURA = {
 
   /* ---------- puçada ---------- */
   pousaPeixe() { // cansou: agora é com o puçá que está nas costas
-    const b = this.ultB = this.briga, px = b.px, r = Math.random(), forte = px.f.forca > .3; this.fimBriga(); this.estado('rede'); px.est = 'foto'; px.vel = .6; px.curva = 0; this.foto = px; this.redeT = 0; this.falhaT = 0; this.pulo = null;
-    this.redeV = this.forcaRede ?? (forte && !b.fugiu && r < .2 ? 'desvia' : r < .4 ? 'segunda' : r < .52 && this.salvo.total > 1 ? 'pula' : ''); $('#hud').classList.add('foto'); this.fala('Cansou! Pegue o puçá', 'bom', 1.6);
+    const b = this.ultB = this.briga, px = b.px, r = Math.random(), forte = b.rel > .4 && !b.finais; this.fimBriga(); this.estado('rede'); px.est = 'foto'; px.vel = .6; px.curva = 0; this.foto = px; this.redeT = 0; this.falhaT = 0; this.pulo = null;
+    this.redeV = this.forcaRede ?? (forte && !b.fugiu && r < .08 ? 'desvia' : b.rel > .15 && r < .22 ? 'segunda' : r > .94 && this.salvo.total > 1 ? 'pula' : ''); $('#hud').classList.add('foto'); this.fala('Cansou! Pegue o puçá', 'bom', 1.6);
   },
   voltaBriga() { // viu o puçá e disparou: a briga continua
     const b = this.ultB, px = this.foto, d = this.dir; this.foto = null; px.g.scale.setScalar(px.esc); px.est = 'fisgado'; px.p.addScaledVector(d, .9); px.p.y = -.25; Object.assign(b, { en: .38, dano: 0, frouxo: 0, fugiu: 1, finais: 9, quer: false, ten: .5 }); this.briga = b; $('#hud').classList.remove('foto'); $('#hud').classList.add('briga'); this.estado('briga'); this.caiNaAgua(px); this.arranca('Viu o puçá e disparou!');
@@ -94,7 +94,7 @@ const PUCA_E_SOLTURA = {
     let u = 0; if (this.redeV === 'segunda' && t0 >= 1.55) { if (!this.falhaT) { this.som('bate'); this.fala('Passou do lado! Tente de novo', 'ruim', 1.5); m.respingo(ps.boca.x, .06, ps.boca.z, 24, 2); } this.falhaT += dt; u = this.falhaT / 1.7; if (u >= 1) { this.redeV = ''; u = 0; } } else if (!(t0 > .5 && t0 < .6 && D > 1.8)) this.redeT += dt * .8;
     const t = this.redeT, h = m.alt(P.x, P.z), passa = k => t0 < k && t >= k; ps.vel = mix(ps.vel, 0, dt * 8); if (this.redeV === 'desvia' && passa(1.55)) return this.voltaBriga();
     if (t < .9 && h > -.32 && D > 1.3) { const x = P.x + f.x * dt * 1.5, z = P.z + f.z * dt * 1.5; if (m.alt(x, z) < h + .05) { P.x = x; P.z = z; ps.vel = 1.4; } }
-    rd.a = suave(0, .5, t); rd.b = suave(.55, 1.1, t); rd.sobe = Math.max(suave(1.62, 2.3, t), .42 * pulso(u, .02, .7)); rd.e = lim(Math.min(px.esc, 1.3) * 1.75, 1.35, 2.3); rd.agua = Math.max(0, -P.y); ps.agacha = lim(1.25 - rd.agua * 1.1, .15, 1) * suave(.6, 1.1, t) * (1 - rd.sobe); ps.inclina = .42 * suave(.6, 1.1, t) * (1 - rd.sobe * .9) - .16 * pulso(t, 2.7, 3.6) * (this.pulo ? 1 : 0); ps.olhar = 0; ps.tetaAlvo = 1.62; ps.ladoAlvo = -.35; ps.flexAlvo.copy(px.p).sub(ps.ponta).normalize().multiplyScalar(this.pulo ? 0 : mix(.7, .15, rd.sobe)); ps.atualiza(dt, this.cam);
+    rd.a = suave(0, .5, t); rd.b = suave(.55, 1.1, t); rd.sobe = Math.max(suave(1.62, 2.3, t), .42 * pulso(u, .02, .7)); rd.e = lim(Math.min(px.esc, 1.3) * 1.75, 1.35, 2.3); rd.agua = this.barco?.dentro ? -P.y : Math.max(0, -P.y); ps.agacha = lim(1.25 - rd.agua * 1.1, .15, 1) * suave(.6, 1.1, t) * (1 - rd.sobe); ps.inclina = .42 * suave(.6, 1.1, t) * (1 - rd.sobe * .9) - .16 * pulso(t, 2.7, 3.6) * (this.pulo ? 1 : 0); ps.olhar = 0; ps.tetaAlvo = 1.62; ps.ladoAlvo = -.35; ps.flexAlvo.copy(px.p).sub(ps.ponta).normalize().multiplyScalar(this.pulo ? 0 : mix(.7, .15, rd.sobe)); ps.atualiza(dt, this.cam);
     const e = mix(px.esc, Math.min(px.esc, 1.3), rd.sobe), l = this.linha;
     if (this.redeV === 'pula' && t > 2.75) { // salta de dentro do puçá e vai embora
       if (!this.pulo) { this.pulo = { v: V3(f.x * 1.9 - f.z * .7, 3.3, f.z * 1.9 + f.x * .7), ar: true }; this.som('salta'); this.fala('Pulou para fora do puçá!', 'ruim', 2); m.respingo(px.p.x, px.p.y, px.p.z, 20, 1.6); if (!this.demo) navigator.vibrate?.([30, 30, 60]); }
@@ -115,7 +115,7 @@ const PUCA_E_SOLTURA = {
   soltaPeixe() { if (this.est !== 'foto') return; $('#foto').hidden = true; if (!this.foto) { $('#hud').classList.remove('foto'); this.camY = Math.atan2(this.dir.x, this.dir.z); return this.recolhe(); } this.iniciaSolta(); },
   iniciaSolta(id) {
     const px = this.foto, m = this.mundo, ps = this.pescador, P = ps.p, a0 = Math.atan2(this.dir.x, this.dir.z); let a = a0, b = -9; for (let i = 0; i < 24; i++) { const g = i / 24 * TAU, x = Math.sin(a0 + g), z = Math.cos(a0 + g); let f = 0; for (const q of [1.5, 3, 5]) f += Math.min(.7, -m.alt(P.x + x * q, P.z + z * q)); f -= Math.abs(volta(g)) * .22; if (f > b) { b = f; a = a0 + g; } }
-    const d = this.dir.set(Math.sin(a), 0, Math.cos(a)); for (let i = 0; i < 22 && m.alt(P.x, P.z) > -.36; i++) { P.x += d.x * .1; P.z += d.z * .1; } P.y = m.alt(P.x, P.z); ps.yaw = a; ps.vel = 0; ps.rede.agua = Math.max(0, -P.y);
+    const d = this.dir.set(Math.sin(a), 0, Math.cos(a)); if (!this.barco?.dentro) { for (let i = 0; i < 22 && m.alt(P.x, P.z) > -.36; i++) { P.x += d.x * .1; P.z += d.z * .1; } P.y = m.alt(P.x, P.z); } ps.yaw = a; ps.vel = 0; ps.rede.agua = Math.max(0, -P.y);
     const J = this, S = this.cena = {
       px, t: 0, t0: 0, b: 0, alvoB: 0, preso: true, ar: false, nada: false, off: V3(), local: null, giroZ: 0, incl: 0, olhar: 0, agito: .4, velA: .8, rumoA: null, prof: -.45, giroR: 3, rolo: 0, kE: 1, noPuca: 0, agacha: null, mD: V3(-.23, 1.16, .4), mE: V3(.23, 1.16, .4), D: V3(-.23, 1.16, .4), E: V3(.23, 1.16, .4), maosJa: false, cam: 'frente', amigos: [], extra: [], zoom: 1, olhaY: 0, ui: -1, e: Math.min(px.esc, 1.15), v: V3(),
       passa: k => S.t0 < k && S.t >= k, passaU(i) { if (i === this.ui) return false; this.ui = i; return true; }, frente: (q, l = 0) => V3(P.x + d.x * q + d.z * l, 0, P.z + d.z * q - d.x * l),
@@ -127,7 +127,7 @@ const PUCA_E_SOLTURA = {
     S.id = id || this.escolheCena(S); const c = CENAS[S.id]; S.fim = c.fim; this.estado('solta'); this.corta = true; this.treme = 0; ps.maos.D.copy(S.D); ps.maos.E.copy(S.E); c.ini?.(S, this);
   },
   escolheCena(S) { // sempre a menos vista entre as que cabem agora
-    const v = this.salvo.cenas = this.salvo.cenas || {}, l = Object.keys(CENAS).filter(k => !CENAS[k].pode || CENAS[k].pode(S, this)), n = Math.min(...l.map(k => v[k] || 0)), c = l.filter(k => (v[k] || 0) === n), k = Object.keys(v).length ? c[Math.floor(Math.random() * c.length)] : 'mao'; v[k] = (v[k] || 0) + 1; this.salva(); return k;
+    const v = this.salvo.cenas = this.salvo.cenas || {}, l = Object.keys(CENAS).filter(k => !(this.barco?.dentro && /rodeia|tombo/.test(k))).filter(k => !CENAS[k].pode || CENAS[k].pode(S, this)), n = Math.min(...l.map(k => v[k] || 0)), c = l.filter(k => (v[k] || 0) === n), k = Object.keys(v).length ? c[Math.floor(Math.random() * c.length)] : 'mao'; v[k] = (v[k] || 0) + 1; this.salva(); return k;
   },
   soltaCena(dt) {
     const S = this.cena, px = S.px, ps = this.pescador, m = this.mundo, l = this.linha, rd = ps.rede, y = ps.yaw; S.t0 = S.t; S.t += dt; const t = S.t; rd.agua = Math.max(0, -ps.p.y); if (S.id !== 'puca') rd.a = rd.b = 0; S.off.set(0, 0, 0); S.incl = S.olhar = S.giroZ = 0; S.maosJa = S.cutuca = false; CENAS[S.id].passo(S, this, dt); if (S.passa(.45)) this.som('puxa');
