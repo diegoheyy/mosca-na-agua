@@ -31,9 +31,8 @@ const ZOOM = {
 /* a abertura muda por proporção, e não por soma: o aumento parece constante aos olhos */
 const lerpAbertura = (a, b, k) => 2 * Math.atan(Math.tan(a / 114.6) * Math.pow(Math.tan(b / 114.6) / Math.tan(a / 114.6), k)) * 57.3;
 
-/* linha, mosca e anel engrossam com a distância para aparecerem de longe; com zoom, isso é descontado */
+/* a linha engrossa com a distância para aparecer de longe; com zoom, isso é descontado (a isca cuida do próprio tamanho) */
 const desenhaLinha = Linha.prototype.desenha;
 Linha.prototype.desenha = function (cam, ...resto) {
-  const s = lim(window.JOGO?.lupa ?? 1, .05, 1), F = [this.fita, this.lider, this.fio], m = F.map(x => x.min); if (s < 1) F.forEach(x => { x.min *= s; }); desenhaLinha.call(this, cam, ...resto); F.forEach((x, i) => { x.min = m[i]; }); if (s === 1) return;
-  const d = cam.position.distanceTo(this.p[NL - 1]) * .075; this.mosca.scale.multiplyScalar(lim(d * s, 1, 1.5) / lim(d, .55, 1.5)); this.anel.scale.multiplyScalar(lim(d * s, .6, 2.4) / lim(d, 1, 2.4));
+  const s = lim(window.JOGO?.lupa ?? 1, .05, 1), F = [this.fita, this.lider, this.fio], m = F.map(x => x.min); if (s < 1) F.forEach(x => { x.min *= s; }); desenhaLinha.call(this, cam, ...resto); F.forEach((x, i) => { x.min = m[i]; });
 };
