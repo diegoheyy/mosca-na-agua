@@ -43,7 +43,7 @@ h1{font-size:clamp(44px,7.4vw,92px);letter-spacing:-.015em;text-shadow:0 3px 0 #
 #arvore{right:18px;top:76px;background:#fff;color:var(--tinta);font-weight:600;font-size:15px;padding:7px 14px;border-radius:99px}#arvore kbd{background:var(--fly)}
 #bMosca{left:18px;bottom:18px;display:flex;align-items:center;gap:8px;padding:6px 18px 6px 8px;border-radius:18px;background:#fff;color:var(--tinta);text-align:left}
 #bMosca:hover{background:#eefaf4}#moscaImg canvas{display:block;width:112px;height:72px}#bMosca .tx{display:grid;line-height:1.25}#bMosca b{font:400 18px/1.15 var(--titulo)}#bMosca small{font-size:13px}#bMosca kbd{background:var(--fly);padding:3px 6px}
-#relogio{left:50%;bottom:74px;width:220px;margin-left:-110px;text-align:center;opacity:0;transition:opacity .2s}#relogio.on{opacity:1}
+#relogio{left:50%;bottom:108px;width:220px;margin-left:-110px;text-align:center;opacity:0;transition:opacity .2s}#relogio.on{opacity:1}
 #relogio svg{display:block;width:100%;filter:drop-shadow(0 1px 3px #0b2b2f90)}#relogio path{fill:none;stroke-linecap:round}
 #relogio .tr{stroke:#0b2b2fb0;stroke-width:15}#relogio .zf,#relogio .zt{stroke:#ffffff59;stroke-width:9}#relogio[data-l=tras] .zt,#relogio[data-l=frente] .zf{stroke:var(--fly)}
 #agulha path{stroke:#fff;stroke-width:5}#relogio .eixo{fill:#fff}#bolinha{fill:#fff;stroke:#0b2b2f;stroke-width:2.5}
