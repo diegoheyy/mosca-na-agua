@@ -55,6 +55,7 @@ class Pescador {
     // braço da vara
     const loc = (x, y, z) => V3(x, y, z).applyMatrix4(T.matrix), dir = V3(-.1 + this.lado * .85, Math.sin(this.teta), Math.cos(this.teta)).normalize();
     let mD = V3(mix(-.25, -.3, tr) + this.lado * .12, mix(1.16, 1.6, tr) - and * .03, mix(.42, .1, tr) + .02), mE = V3(.1 - this.lado * .05, 1.12 - this.tracao * .35, .36 - this.puxao * .32);
+    if (this.c.altoB) { mE.x += this.puxao * .3 + this.tracao * .1; mE.z += this.tracao * .06; } // barriga grande: a mão que puxa a linha passa pelo lado
     if (this.foto > 0) { mD = mD.lerp(V3(-this.vao * .92, 1.16, .4), this.foto); mE = mE.lerp(V3(this.vao, 1.16, .4), this.foto); } else if (and > .3 && this.solta) mE = V3(.27, .97 + .1 * cor, Math.sin(t) * (.22 + .14 * cor) + .06 + .08 * cor);
     const rd = this.rede, pB = this.puP.clone().applyMatrix4(T.matrix); if (rd.a > 0) mE.lerp(pB, rd.a * (1 - rd.b)).lerp(V3(.17, mix(.72, 1.12, rd.sobe), mix(.66, .46, rd.sobe)), rd.b);
     if (this.maos.kD > .001) mD.lerp(this.maos.D, this.maos.kD); if (this.maos.kE > .001) mE.lerp(this.maos.E, this.maos.kE); let bV = null; if (sb > .001) { bV = mD.clone(); mD.lerp(bc.maoD, sb); mE.lerp(bc.maoE, sb); }
