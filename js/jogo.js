@@ -14,7 +14,7 @@ class Jogo {
   constructor() {
     this.pintor = new Pintor($('#tela')); this.somx = new Som(); this.cam = new THREE.PerspectiveCamera(50, 1, .1, 3000); this.cp = V3(); this.ct = V3();
     this.k = {}; this.ptr = { x: 0, y: .1, gx: 0 }; this.manche = { x: 0, y: 0 }; this.T = 0; this.demo = true; this.parado = false; this.fps = [];
-    this.salvo = { album: {}, feitos: {}, total: 0, som: true, musica: true, traje: 'ela', tela: true, caixa: {}, ultimo: 'serra', aula: 0, eq: {}, clipe: false };
+    this.salvo = { album: {}, feitos: {}, total: 0, som: true, musica: true, traje: 'ela', tela: true, caixa: {}, ultimo: 'serra', aula: 0, eq: {}, clipe: false, zoom: true };
     try { Object.assign(this.salvo, JSON.parse(localStorage.getItem('mosca-na-agua') || '{}')); } catch { }
     if (!GENTE[this.salvo.traje]) this.salvo.traje = 'ela'; if (!LUGARES.some(l => l.id === this.salvo.ultimo)) this.salvo.ultimo = 'serra';
     this.somx.liga = this.salvo.som; this.somx.musica = this.salvo.musica;
@@ -252,6 +252,7 @@ class Jogo {
       pos.copy(P).addScaledVector(d, -B).addScaledVector(r, s).add(V3(0, 1.75 + H, 0)); olha.copy(P).addScaledVector(d, 4).addScaledVector(u, this.panC * (retrato ? .4 : 1)).addScaledVector(r, s * .8).add(V3(0, (arr ? (!cl ? 2.35 + lin * .4 : /rola/.test(e) ? 1.7 : e === 'tras' ? mix(2.7, 3.7 + lin * .9, pr) : mix(3.2, 2.5, pr)) : 1.55) - cp * 1.2, 0)); if (this.briga) { const q = this.briga.px.p; const ar = this.briga.modo === 'salto'; olha.lerp(V3(q.x, Math.max(0, q.y), q.z), ar ? .7 : .42); fov = (retrato ? 66 : 54) - Math.min(14, this.briga.D * .7 || 0) - (ar ? 14 : 0) + (this.briga.arr ? 7 : 0); k = ar ? 6 : 4; if (ar) { // salto: a câmera passa o pescador e fecha no peixe
           const e = Math.min(1.6, this.briga.px.esc), v = V3(q.x - P.x, 0, q.z - P.z), n = v.length(); v.multiplyScalar(1 / Math.max(.1, n)); if (n > 7) { pos.copy(P).addScaledVector(v, 1.2 + (n - 7) * .35).add(V3(-v.z * 1.3, 0, v.x * 1.3)); pos.y = Math.max(P.y, 0) + 1.5; } olha.set(q.x, Math.max(.35, q.y * .8), q.z); fov = lim(2 * Math.atan((.85 + e * 1.25) / pos.distanceTo(olha)) * 57.3, 9, 40); k = 7; } } else fov = retrato ? 66 : !cl ? 52 - (e === 'pousa' ? 6 * Math.max(lin, longe) : 0) : arr ? 55 : this.cam.aspect > 1.9 ? 48 : 54;
     }
+    fov = this.zoomIsca(pos, olha, fov, dt);
     pos.y = Math.max(pos.y, Math.max(m.alt(pos.x, pos.z), 0) + .55); if (this.corta) { c.copy(pos); t.copy(olha); this.cam.fov = fov; this.corta = false; } const e = 1 - Math.exp(-dt * k); c.lerp(pos, e); t.lerp(olha, e); this.cam.position.copy(c); this.treme = Math.max(0, (this.treme || 0) - dt * 1.1); const forteT = this.salvo.clipe ? 1 : .3; if (this.treme && !CALMO) { const q = this.treme * this.treme * .22 * forteT; this.cam.position.x += Math.sin(this.T * 61) * q; this.cam.position.y += Math.sin(this.T * 47 + 1) * q; } this.cam.lookAt(t); fov *= 1 - (this.briga && !CALMO ? this.soco || 0 : 0); const nf = mix(this.cam.fov, fov, e); if (Math.abs(nf - this.cam.fov) > .001) this.cam.fov = nf; this.cam.updateProjectionMatrix();
   }
 
@@ -328,10 +329,11 @@ class Jogo {
     // botões
     const cl = (q, f) => $(q).addEventListener('click', () => { this.somx.inicia(); this.somx.toca('botao'); f(); }); cl('#bMosca', () => this.est !== 'briga' && this.est !== 'foto' && this.caixa()); cl('#bPausa', () => { this.desafios(); this.tela('pPausa'); }); cl('#soltar', () => this.soltaPeixe()); cl('#bAlbum', () => this.album()); cl('#bAlbum2', () => this.album()); cl('#bAjuda', () => this.tela('pAjuda')); cl('#bAjuda2', () => this.tela('pAjuda')); cl('#bMenu', () => this.menu()); cl('#bCont', () => this.tela(null)); $$('.fecha').forEach(b => b.addEventListener('click', () => { this.somx.toca('botao'); this.tela(null); }));
     const lig = (q, c, f) => { const b = $(q), v = () => { b.setAttribute('aria-pressed', !!this.salvo[c]); }; v(); b.addEventListener('click', () => { this.somx.inicia(); this.salvo[c] = !this.salvo[c]; f(this.salvo[c]); v(); this.salva(); }); }; lig('#cLev', 'leve', v => { this.pintor.qualidade(v ? 3 : TOQUE ? 1 : 0); this.fps = []; tam(); }); lig('#cCli', 'clipe', () => { this.corta = true; }); lig('#cSom', 'som', v => this.somx.ligar(v)); lig('#cMus', 'musica', v => this.somx.ligarMusica(v)); cl('#bGente', () => this.gente()); this.botaoGente();
+    lig('#cZoo', 'zoom', () => { });
     let ant = performance.now(); const quadro = agora => { requestAnimationFrame(quadro); const bruto = agora - ant; ant = agora; const dt = Math.min(.04, bruto / 1000); if (!this.mundo || this.manual || !$('#pAlbum').hidden) return; this.lento = mix(this.lento || 1, this.ritmo(), Math.min(1, dt * 14)); if (!this.parado) this.passo(dt * this.lento); this.hud(); this.pintor.pinta(this.mundo, this.cam); if (bruto < 200) this.fps.push(bruto); if (this.fps.length > 110) { const m = this.fps.sort((a, b) => a - b)[60]; this.fps = []; this.ms = m; if (m > 24 && this.pintor.nivel < 3 && document.visibilityState === 'visible' && !this.parado) { this.pintor.qualidade(this.pintor.nivel + 1); tam(); } } }; requestAnimationFrame(quadro);
   }
 }
 
-for (const parte of [PUCA_E_SOLTURA, CEVAR, CLIPE, EQUIPO, FOCO, REMAR]) Object.defineProperties(Jogo.prototype, Object.getOwnPropertyDescriptors(parte));
+for (const parte of [PUCA_E_SOLTURA, CEVAR, CLIPE, EQUIPO, FOCO, ZOOM, REMAR]) Object.defineProperties(Jogo.prototype, Object.getOwnPropertyDescriptors(parte));
 const jogo = window.JOGO = new Jogo();
 setTimeout(() => { try { jogo.liga(); jogo.abre(jogo.salvo.ultimo, true); jogo.cartazes(); $('#menu').hidden = false; $('#carrega').hidden = true; } catch (e) { console.error(e); $('#carregaTxt').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL 2). Tente no Chrome, Edge ou Firefox atualizados.'; $('#carrega').classList.add('erro'); } }, 30);

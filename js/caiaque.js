@@ -22,7 +22,10 @@ class Caiaque {
   margem() { const m = this.m; for (let r = 1; r < 5.2; r += .5) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = this.p.x + Math.sin(a) * r, z = this.p.z + Math.cos(a) * r, h = m.alt(x, z); if (h > -.5 && h < .5 && !m.obst.some(([ox, oz, q]) => Math.hypot(x - ox, z - oz) < q + .35)) return V3(x, h, z); } return null; }
   entra() {
     const j = this.j, ps = j.pescador; this.dentro = true; this.v = this.gv = 0; for (let k = .5; k < 14 && !this.livre(this.p.x, this.p.z); k += .5) for (let i = 0; i < 16; i++) { const a = this.a + i / 16 * TAU, x = this.p.x + Math.sin(a) * k, z = this.p.z + Math.cos(a) * k; if (this.livre(x, z)) { this.p.x = x; this.p.z = z; break; } }
-    ps.barco = this; ps.p.set(this.p.x, this.deck, this.p.z); ps.vel = 0; this.parado = 9; j.camY = this.a; j.corta = true; j.som('pousa'); this.m.anel(this.p.x, this.p.z, 2); j.fala('No caiaque: reme com o ' + (TOQUE ? 'manche' : 'W A S D') + ' e pare para arremessar', 'ok', 3.4);
+    ps.barco = this; ps.p.set(this.p.x, this.deck, this.p.z); ps.vel = 0; this.parado = 9; j.camY = this.a; j.corta = true; j.som('pousa'); this.m.anel(this.p.x, this.p.z, 2); this.reforco(); j.fala('No caiaque: reme com o ' + (TOQUE ? 'manche' : 'W A S D') + ' e pare para arremessar', 'ok', 3.4);
+  }
+  reforco() { // o lago tem mais peixe para quem rema: um cardume a mais de cada espécie comum, até 7 peixes
+    if (this.cheio) return; this.cheio = true; const j = this.j, m = this.m; let n = 0; for (const [e, q] of Object.entries(j.L.peixes).sort((a, b) => b[1] - a[1])) { const k = Math.min(q > 2 ? JUNTOS[e] : 1, 3); if (n + k > 7) break; n += k; const c = new Cardume(m, j, e); j.cardumes.push(c); for (let i = 0; i < k; i++) { const p = new Peixe(m, e, j); j.peixes.push(p); c.entra(p); } c.reaparece(this, this.p); }
   }
   sai() { const j = this.j, ps = j.pescador, q = this.margem(); if (!q) return j.fala('Encoste na margem para descer', 'ruim'); this.dentro = false; ps.barco = null; ps.ruido = undefined; ps.p.copy(q); this.senta = 0; this.v = 0; j.som('passo'); this.m.respingo(q.x, .05, q.z, 14, 1.4); j.fala('Em terra firme', 'ok', 1.6); }
   anda(dt, mx, mz) { // mz: remar para a frente; mx: virar
@@ -39,7 +42,7 @@ class Caiaque {
     const A = Math.sin(this.f), B = Math.cos(this.f), r = this.senta > .5 ? .7 * A : 0; this.eixo.set(Math.cos(r), Math.sin(r), -.42 * B).normalize(); const c = V3(-A * .05, .6, .34); this.maoE.copy(c).addScaledVector(this.eixo, .33); this.maoD.copy(c).addScaledVector(this.eixo, -.33);
     const k = this.dentro ? this.senta : 0, q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)), q1 = new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), this.eixo); this.remo.position.set(.36, .24, .35).lerp(c.multiplyScalar(ps?.e || 1).add(V3(0, .16, 0)), k); this.remo.quaternion.copy(q0).slerp(q1, k);
     if ((this.cm = (this.cm || 0) - 1) < 0) { this.cm = 14; this.encosta = this.dentro && !!this.margem(); }
-    if (this.dentro) { ps.p.x = this.p.x; ps.p.z = this.p.z; ps.vel = 0; ps.ruido = Math.abs(this.v) * .55; if (this.senta > .3) ps.yaw = j.gira(ps.yaw, this.a, dt * 9); }
+    if (this.dentro) { ps.p.x = this.p.x; ps.p.z = this.p.z; ps.vel = 0; ps.ruido = Math.abs(this.v) * .3; if (this.senta > .3) ps.yaw = j.gira(ps.yaw, this.a, dt * 9); }
   }
   remove() { this.m.cena.remove(this.g); this.lixo.forEach(o => o.dispose()); this.mat.dispose(); }
 }

@@ -12,7 +12,7 @@ class Ceva {
     if (this.vida <= 0) { this.o.count = 0; return; } this.T += dt; this.vida -= dt; const v = this.j.vento, cam = this.j.cam.position; let n = 0;
     for (const g of this.gr) {
       if (!g.ok) continue; if (!g.caiu) { const u = this.T / g.v; if (u >= 1) { g.caiu = true; g.p.set(g.x, 0, g.z); if (Math.random() < .2) this.m.anel(g.x, g.z, .35); if (Math.random() < .5) this.m.respingo(g.x, .02, g.z, 2, .8); } else g.p.set(mix(g.de.x, g.x, u), mix(g.de.y, 0, u) + g.h * 4 * u * (1 - u), mix(g.de.z, g.z, u)); }
-      if (g.caiu) { g.p.x += v.x * dt * .02; g.p.z += v.z * dt * .02; g.p.y = this.m.ondaY(g.p.x, g.p.z) + .012; } const e = Math.max(1, cam.distanceTo(g.p) * .11) * Math.min(1, this.vida / 3); this.o.setMatrixAt(n++, this.M.makeScale(e, e * .75, e).setPosition(g.p));
+      if (g.caiu) { g.p.x += v.x * dt * .02; g.p.z += v.z * dt * .02; g.p.y = this.m.ondaY(g.p.x, g.p.z) + .012; } const e = Math.max(1, cam.distanceTo(g.p) * .11 * (this.j.lupa || 1)) * Math.min(1, this.vida / 3); this.o.setMatrixAt(n++, this.M.makeScale(e, e * .75, e).setPosition(g.p));
     } this.o.count = n; this.o.instanceMatrix.needsUpdate = true;
   }
   remove() { this.m.cena.remove(this.o); this.o.dispose(); this.geo.dispose(); this.mat.dispose(); }
