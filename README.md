@@ -31,6 +31,8 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 
 **Zoom na isca:** a câmera chega perto quando vem peixe grande ou quando a isca está parada. Desliga na pausa.
 
+**Até onde dá para ir:** cada lugar acaba em algo que se vê: mata fechada nos lagos, corredeira no rio, costão e recife na praia, barra de areia e rua sem saída em São Chico.
+
 **Pesca no visual:** os peixes nadam em cardume. Chegue devagar, mire no que tem a etiqueta e pouse a mosca à frente dele.
 
 No celular, jogue deitado: polegar esquerdo anda (o manche nasce onde você tocar) e o direito arremessa, puxa e recolhe.

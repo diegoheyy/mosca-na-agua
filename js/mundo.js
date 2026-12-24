@@ -261,8 +261,8 @@ function criaMundo(L) {
   const Srio = (x, z) => Math.abs(z - leito(x)) / Math.hypot(1, leito(x + .5) - leito(x - .5)) - largR(x);
   const foz = L.tipo === 'foz' ? new Foz(L) : null; // praia de São Chico: relevo, cores e cenário em foz.js
   const S = foz ? (x, z) => foz.S(x, z) : rio ? Srio : praia ? (x, z) => z - costa(x) + 20 : (x, z) => Math.hypot(x, z) - Raio(Math.atan2(z, x));
-  const [k1, dRaso, k2, pMax] = L.banco;
-  const altF = (x, z) => {
+  const [k1, dRaso, k2, pMax] = L.banco, borda = new Borda(L, S, { costa, foz }); // onde e como o mapa acaba: borda.js
+  const altF = (x, z) => borda.relevo(x, z, altN(x, z)), altN = (x, z) => {
     if (foz) return foz.alt(x, z);
     const s = S(x, z);
     if (s < 0) { const q = -s, o = (fbm(x * .11, z * .11, 3) - .5) * Math.min(.5, q * .05); return -Math.min(pMax, q < dRaso ? q * k1 : dRaso * k1 + (q - dRaso) * k2) - .02 + o * (praia ? .5 : 1); }
@@ -294,7 +294,7 @@ function criaMundo(L) {
     else { c.multiplyScalar(mix(.72, 1, suave(.1, 1.6, s))); cG.copy(cG0).lerp(cM, suave(gMin + 5, gMin + 24, s + (n - .5) * 14) * .72); c.lerp(cG.clone().lerp(cG2, suave(.35, .65, n)), suave(gMin - 1.4, gMin + 2, s + (n - .5) * 5)); c.lerp(cR, suave(.22, .42, incl)); if (rio) c.lerp(cA, trilhaP(x, z) * .85); }
     foz?.cor(c, x, z, y, n);
     c.toArray(colT, i * 3);
-    dados[i * 4] = HF(y); dados[i * 4 + 1] = HF(lim(s, -200, 200)); dados[i * 4 + 2] = HF(n); dados[i * 4 + 3] = HF(1);
+    dados[i * 4] = HF(y); dados[i * 4 + 1] = HF(lim(borda.espuma(x, z, s), -200, 200)); dados[i * 4 + 2] = HF(n); dados[i * 4 + 3] = HF(1);
   }
   gT.setAttribute('color', new THREE.BufferAttribute(colT, 3));
   const texH = g_(new THREE.DataTexture(dados, RES + 1, RES + 1, THREE.RGBAFormat, THREE.HalfFloatType)); texH.magFilter = texH.minFilter = THREE.LinearFilter; texH.needsUpdate = true;
@@ -391,7 +391,8 @@ function criaMundo(L) {
       if (ocup.some(o => (o[0] - x) ** 2 + (o[1] - z) ** 2 < (o[2] + rr) ** 2)) continue;
       ocup.push([x, z, rr]); const v = k % 2, y = /paliteiro|vitoria|trapiche/.test(tipo) ? 0 : alt(x, z) - (/matacao|pedra/.test(tipo) ? .25 * e : .05);
       const giro = /jangada|canoa/.test(tipo) ? .6 + rnd() * .5 : /trapiche|banco/.test(tipo) ? Math.atan2(-x, -z) : rnd() * TAU;
-      listas[v].push(M4(x, y, z, 0, giro, 0, e, e * (.9 + rnd() * .2), e)); const b = .82 + rnd() * .32; cores[v].push(new THREE.Color(b * (1 + (rnd() - .5) * .16), b, b * (1 - rnd() * .1)));
+      const mt = M4(x, y, z, 0, giro, 0, e, e * (.9 + rnd() * .2), e), b = .82 + rnd() * .32, tom = new THREE.Color(b * (1 + (rnd() - .5) * .16), b, b * (1 - rnd() * .1)); if (borda.fim(x, z) < -11.5 && (!(grande || fundo) || k % 2)) { k++; continue; } // atrás da mata fechada ninguém vê
+      listas[v].push(mt); cores[v].push(tom);
       if (grande || fundo) tapa.push([x, z, 1.5 * e, 9]); else if (/moita|arbusto|matacao/.test(tipo)) tapa.push([x, z, 1.15 * e, 1.3 * e]); if (tipo === 'quiosque') { arvores.push([x, z, 2.7]); obst.push([x, z, 2]); tapa.push([x, z, 2.8, 4]); } else if (tipo === 'trapiche') for (let q = -1.6; q < 5.2; q += .8) obst.push([x + Math.sin(giro) * q, z + Math.cos(giro) * q, .8]); else if (tipo === 'banco') obst.push([x, z, .7]); if (fundo) { arvores.push([x, z, 1.6 * e]); obst.push([x, z, .4 * e]); } else if (grande) { arvores.push([x, z, 1.5 * e]); obst.push([x, z, .45 * e]); } else if (/pedra|matacao|jangada|canoa/.test(tipo)) obst.push([x, z, (tipo === 'matacao' ? 1.25 : tipo === 'pedra' ? .85 : 1.3) * e]);
       k++;
     }
@@ -479,7 +480,7 @@ function criaMundo(L) {
     const G = new Geo(), b = COR(i % 2 ? '#8a6a48' : '#f4f1e6'), h = COR(i % 2 ? '#2f6a4a' : '#f4f1e6'); G.add(new THREE.SphereGeometry(.17, 12, 8), M4(0, .08, 0, 0, 0, 0, .85, .72, 1.5), b); G.add(new THREE.ConeGeometry(.08, .2, 6), M4(0, .15, -.26, -1.1), b); G.add(...entre(V3(0, .1, .17), V3(0, .3, .22), .05, .04, 6), h); G.add(new THREE.SphereGeometry(.07, 9, 7), M4(0, .33, .24), h); G.add(new THREE.BoxGeometry(.05, .02, .09), M4(0, .32, .33), COR('#eba22c'));
     const p = malha(G), q = i * .55; cena.add(p); moveis.push(t => { const a = t * .06 - q * .14, x = 15 + Math.cos(a) * 6 + (i % 2) * .5, z = inicio.z - 24 + Math.sin(a) * 7; p.position.set(x, Math.sin(t * 2 + i) * .012, z); p.rotation.y = -a; });
   }
-  foz?.monta({ cena, mV, inst, obst, arvores, tapa, ceu, mN, mT, uA, mA, alt, g_ });
+  foz?.monta({ cena, mV, inst, obst, arvores, tapa, ceu, mN, mT, uA, mA, alt, g_ }); borda.monta({ cena, mV, inst, obst, tapa, alt, g_ });
   const ponte = naPonte ? new Ponte(cena, mV, naPonte.x, naPonte.zm, naPonte.meia, alt, obst, g_) : null, piso = ponte ? (x, z) => ponte.em ? ponte.piso(z) : alt(x, z) : foz ? (x, z) => foz.piso(x, z) : alt; // piso: onde o pescador pisa
   // efeméridas dançando sobre a água
   const nE = praia || foz ? 0 : 70, gE = g_(new THREE.BufferGeometry()), pe = new Float32Array(Math.max(1, nE) * 3), be = Array.from({ length: nE }, () => [(rnd() - .5) * 26, .3 + rnd() * 1.6, -rnd() * 22 + 2, rnd() * 9]);
@@ -487,7 +488,7 @@ function criaMundo(L) {
 
   return {
     assa(pintor) { pintor.passe(mN, alvoN); this.assa = null; },
-    ponte, piso, rio, foz,
+    ponte, piso, rio, foz, borda,
     capim, rala, tapa, L, cena, alt, S, sol, luz, agua, uA, U, obst, arvores, inicio, ondaY, anel, respingo, praia,
     atualiza(t, dt, foco) {
       U.uT.value = t; ceu.position.copy(foco).setY(0);

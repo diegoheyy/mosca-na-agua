@@ -115,7 +115,7 @@ const PUCA_E_SOLTURA = {
     const lado = pulso(q, 0, 1), foraR = V3(n.x + n.s * .75, -.1 - px.esc * .05, n.z), g = foraR.lerp(c, no * (1 - Math.min(1, lado * 1.6))).add(V3(n.s * lado * .5, 0, lado * .95)); if (lado || t < 1.85) g.y = Math.min(g.y, -.1); const dg = px.p.distanceTo(g); px.p.lerp(g, t > 1.85 ? 1 : no > 0 ? Math.min(1, dt * (q ? 7 : 14)) : Math.min(1, dt * (chegou && t > .7 ? 5 : 2.8) / Math.max(.01, dg)));
     px.vel = t > 1.85 ? 1.2 : q ? 2 : .8; px.curva = Math.sin(this.T * (t > 1.85 ? 15 : 7)) * (t > 1.85 ? .16 + .14 * suave(3.4, 2, t) : .16); px.rumo = this.gira(px.rumo, t > 1.3 || dg < .5 ? -n.s * .25 + (n.s > 0 ? Math.PI : 0) + lado : Math.atan2(g.x - px.p.x, g.z - px.p.z), dt * 5); const sb = suave(1.85, 2.4, t); px.g.scale.setScalar(mix(px.esc, Math.min(px.esc, 1.3), icado)); px.g.rotation.set(.12 * sb, px.rumo, -.4 * sb + Math.sin(this.T * 13) * .09 * sb, 'YXZ'); px.pose(dt, 1); px.g.position.copy(px.p);
     if (t > 1.9 && t < 3.6 && Math.random() < dt * 34) m.respingo(c.x + (Math.random() - .5) * .5, y - .3, c.z + (Math.random() - .5) * .5, 1, .3);
-    const b = V3(0, 0, .46 * px.g.scale.x).applyQuaternion(px.g.quaternion).add(px.p); l.L = ps.ponta.distanceTo(b) * 1.02; l.tensa(ps.ponta, b, mix(.7, .3, icado), this.T); if (t > 3.8) this.mostraPeixe(px);
+    const b = px.boca(.02); l.L = ps.ponta.distanceTo(b) * 1.02; l.tensa(ps.ponta, b, mix(.7, .3, icado), this.T); if (t > 3.8) this.mostraPeixe(px);
   },
   cameraPonte(pos, olha, retrato, alto = suave(1.9, 3.2, this.redeT)) { // de fora da ponte: aberta enquanto a rede está na água, fecha no pescador quando ela sobe
     const pt = this.mundo.ponte, P = this.pescador.p, s = this.rn?.s || Math.sign(this.dir.x) || 1, x = pt.x + s * 1.9, H = P.y; pos.set(x + s * (retrato ? 4 : mix(3.3, 2.9, alto)), H * mix(.75, .95, alto) + 1, P.z + (retrato ? 2.8 : mix(3.1, 2.5, alto))); olha.set(x - s * .45, mix(H * .5 + .75, H + .75, alto), P.z - .15); return [retrato ? 68 : mix(59, 47, alto), 3];
@@ -137,7 +137,7 @@ const PUCA_E_SOLTURA = {
     px.rumo = this.gira(px.rumo, y + Math.PI + lado * 1.3, dt * 6); px.g.scale.setScalar(e); const sb = suave(1.62, 2.3, t); px.g.rotation.set(mix(0, -.3, no) * (1 - sb), px.rumo, -.4 * sb + Math.sin(this.T * 13) * .09 * sb, 'YXZ'); px.pose(dt, 1); px.g.position.copy(px.p);
     if (passa(.3)) this.som('vara'); if (passa(1)) { m.anel(ps.boca.x, ps.boca.z, 1); m.respingo(ps.boca.x, .04, ps.boca.z, 12, 1.4); this.som('puxa'); } if (passa(1.62)) { m.anel(ps.boca.x, ps.boca.z, 2); m.respingo(ps.boca.x, .1, ps.boca.z, 46, 2.4 + Math.min(1, px.esc)); this.som('cai'); this.treme = .4; if (!this.demo) navigator.vibrate?.([50, 40, 90]); this.fala('No passaguá!', 'bom', 1.4); }
     if (t > 1.65 && t < 3 && Math.random() < dt * 22) m.respingo(ps.boca.x + (Math.random() - .5) * .3, ps.boca.y - .16, ps.boca.z + (Math.random() - .5) * .3, 1, .3);
-    const b = V3(0, 0, .46 * e).applyQuaternion(px.g.quaternion).add(px.p); l.L = ps.ponta.distanceTo(b) * 1.02; l.tensa(ps.ponta, b, mix(.7, .3, rd.sobe), this.T); if (t > 3.5) this.mostraPeixe(px);
+    const b = px.boca(.02); l.L = ps.ponta.distanceTo(b) * 1.02; l.tensa(ps.ponta, b, mix(.7, .3, rd.sobe), this.T); if (t > 3.5) this.mostraPeixe(px);
   },
   /* o peixe solto nada para longe, some no fundo e dá lugar a outro */
   vaiEmbora(px) { const P = this.pescador.p, a = Math.atan2(px.p.x - P.x, px.p.z - P.z); this.foto = null; px.g.scale.setScalar(px.esc); px.est = 'foge'; px.t = 2.4; px.recusa = 99; px.sai = true; px.vel = Math.max(px.vel, 2); px.gv = 0; px.alvo.set(px.p.x + Math.sin(a) * 16, 0, px.p.z + Math.cos(a) * 16); },
@@ -174,7 +174,7 @@ const PUCA_E_SOLTURA = {
       if (S.ar) { S.v.y -= 9.4 * dt; px.p.addScaledVector(S.v, dt); px.rumo = this.gira(px.rumo, Math.atan2(S.v.x, S.v.z), dt * 5); px.vel = 2.2; px.curva = Math.sin(t * 15) * .4; px.g.rotation.set(-S.v.y * .24, px.rumo, Math.sin(t * 9) * .8, 'YXZ'); px.pose(dt, 1.3); px.g.position.copy(px.p); if (px.p.y < Math.max(0, m.alt(px.p.x, px.p.z)) && S.v.y < 0) { S.ar = false; S.nada = true; this.caiNaAgua(px); } }
       else if (S.nada) this.nadaLivre(px, dt, S.rumoA ?? y - .45, S.velA, S.prof, S.giroR, S.rolo);
     }
-    if (t < .45) { const h = V3(0, 0, .46 * S.e).applyQuaternion(px.g.quaternion).add(px.p); l.L = 3; l.tensa(ps.ponta, h, .4, this.T); } else { l.L = 2.3; l.solta(ps.ponta, dt, this.vento, null); }
+    if (t < .45) { const h = px.boca(.02); l.L = 3; l.tensa(ps.ponta, h, .4, this.T); } else { l.L = 2.3; l.solta(ps.ponta, dt, this.vento, null); }
     for (const x of S.extra) { x.t += dt; x.o.position.y += dt * .35; x.o.scale.setScalar(.2 * suave(0, .25, x.t)); x.o.material.opacity = 1 - suave(1, 1.7, x.t); } if (t > S.fim) this.fimSolta();
   },
   limpaCena() { const S = this.cena; if (!S) return; S.amigos.forEach(a => a.remove()); S.extra.forEach(x => { this.mundo.cena.remove(x.o); x.o.material.map.dispose(); x.o.material.dispose(); }); this.cena = null; },

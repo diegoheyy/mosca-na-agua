@@ -16,7 +16,7 @@ class Caiaque {
   folga(x, z, a) { // distância do casco inteiro (proa, meio e popa) até a pedra ou o tronco mais próximo
     let f = 9; const s = Math.sin(a), c = Math.cos(a); for (const [ox, oz, r] of this.m.foz?.obstB || this.m.obst) { if (Math.abs(x - ox) > 6 || Math.abs(z - oz) > 6) continue; for (const k of [-1.7, -1.1, -.4, .4, 1.1, 1.7]) f = Math.min(f, Math.hypot(x + s * k - ox, z + c * k - oz) - r - .34); } return f;
   }
-  livre(x, z, a = this.a) { const m = this.m; if (Math.abs(x) > 124 || Math.abs(z) > 124 || m.alt(x, z) > -.3 || m.praia && m.S(x, z) < -44) return false; const f = this.folga(x, z, a); return f > 0 || f > this.folga(this.p.x, this.p.z, this.a) + 1e-4; }
+  livre(x, z, a = this.a) { const m = this.m; if (m.borda.fim(x, z) < -1.5 || m.alt(x, z) > -.3) return false; const f = this.folga(x, z, a); return f > 0 || f > this.folga(this.p.x, this.p.z, this.a) + 1e-4; }
   get perto() { const P = this.j.pescador.p; return !this.dentro && Math.hypot(P.x - this.p.x, P.z - this.p.z) < 3.4; }
   /* ponto de desembarque mais próximo, ou null */
   margem() { const m = this.m; for (let r = 1; r < 5.2; r += .5) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = this.p.x + Math.sin(a) * r, z = this.p.z + Math.cos(a) * r, h = m.alt(x, z); if (h > -.5 && h < .5 && !m.obst.some(([ox, oz, q]) => Math.hypot(x - ox, z - oz) < q + .35)) return V3(x, h, z); } return null; }
@@ -29,9 +29,9 @@ class Caiaque {
   }
   sai() { const j = this.j, ps = j.pescador, q = this.margem(); if (!q) return j.fala('Encoste na margem para descer', 'ruim'); this.dentro = false; ps.barco = null; ps.ruido = undefined; ps.p.copy(q); this.senta = 0; this.v = 0; j.som('passo'); this.m.respingo(q.x, .05, q.z, 14, 1.4); j.fala('Em terra firme', 'ok', 1.6); }
   anda(dt, mx, mz) { // mz: remar para a frente; mx: virar
-    const j = this.j, quer = j.est === 'andar' && Math.hypot(mx, mz) > .15; this.parado = quer ? 0 : this.parado + dt; const rema = quer ? 1 : 0; this.gv = mix(this.gv, quer ? -mx * 1.05 : 0, Math.min(1, dt * 2.4)); this.v = mix(this.v, quer ? (mz > 0 ? mz * 3.3 : mz * 1.3) + Math.abs(mx) * .5 : 0, Math.min(1, dt * (quer ? 1.1 : j.est === 'andar' ? .6 : 1.6)));
+    const j = this.j, m = this.m, quer = j.est === 'andar' && Math.hypot(mx, mz) > .15; this.parado = quer ? 0 : this.parado + dt; const rema = quer ? 1 : 0; this.gv = mix(this.gv, quer ? -mx * 1.05 : 0, Math.min(1, dt * 2.4)); this.v = mix(this.v, quer ? (mz > 0 ? mz * 3.3 : mz * 1.3) + Math.abs(mx) * .5 : 0, Math.min(1, dt * (quer ? 1.1 : j.est === 'andar' ? .6 : 1.6)));
     this.senta = mix(this.senta, j.est === 'andar' && (quer || this.parado < 1.1) ? 1 : 0, Math.min(1, dt * 5)); if (this.senta < .004) this.senta = 0; { const na = this.a + this.gv * dt; if (this.livre(this.p.x, this.p.z, na) || this.folga(this.p.x, this.p.z, na) > 0) this.a = na; else this.gv *= -.2; } const s = Math.sin(this.a), c = Math.cos(this.a), x = this.p.x + s * this.v * dt, z = this.p.z + c * this.v * dt;
-    if (this.livre(x, z)) { this.p.x = x; this.p.z = z; } else { this.v *= -.25; if (this.livre(x, this.p.z)) this.p.x = x; else if (this.livre(this.p.x, z)) this.p.z = z; }
+    if (this.livre(x, z)) { this.p.x = x; this.p.z = z; } else { if (Math.abs(this.v) > .6 && m.borda.fim(x, z) < 5) m.borda.avisa(j, true); this.v *= -.25; if (this.livre(x, this.p.z)) this.p.x = x; else if (this.livre(this.p.x, z)) this.p.z = z; }
     if (rema) j.camY = j.gira(j.camY, this.a, dt * 1.7); this.f += dt * rema * (2.2 + Math.abs(this.v) * .9); const q = Math.sin(this.f); if (rema && Math.sign(q) !== this.sq && Math.abs(q) > .5) { this.sq = Math.sign(q); const l = -this.sq; this.m.anel(this.p.x + (c * l) * 1.0 + s * .3, this.p.z + (-s * l) * 1.0 + c * .3, .6); this.m.respingo(this.p.x + c * l, .03, this.p.z - s * l, 5, 1); j.som('passo'); }
   }
   briga(dt, d, forca) { // vira de lado para o peixe e é rebocado
