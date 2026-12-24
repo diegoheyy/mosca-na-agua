@@ -1,5 +1,5 @@
 /* Trilha original gerada por código: rock na margem, metal na briga. Acompanha a pesca pelo "clima":
-   0 menu | 1 margem | 2 arremesso e deriva | 3 peixe seguindo | 4 briga | 5 briga no auge | 6 puçá | 7 captura */
+   0 menu | 1 margem | 2 arremesso e deriva | 3 peixe seguindo | 4 briga | 5 briga no auge | 6 passaguá | 7 captura */
 const BPM = 140, SEMI = 60 / BPM / 4; // duração de uma semicolcheia
 const RAIZ = [0, -4, 3, -2]; // ré, si bemol, fá, dó: um compasso cada
 const SOLO = [[[0, 12, 6], [6, 10, 2], [8, 7, 4], [12, 5, 4]], [[0, 8, 6], [6, 7, 2], [8, 5, 4], [12, 3, 4]], [[0, 7, 4], [4, 5, 2], [6, 3, 2], [8, 7, 4], [12, 10, 4]], [[0, 10, 6], [6, 7, 2], [8, 5, 3], [11, 2, 3], [14, 3, 2]]];
