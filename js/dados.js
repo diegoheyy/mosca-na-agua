@@ -517,6 +517,18 @@ const LUGARES = [
     desafios: [['Um peixe pescado de cima da ponte', c => c.ponte], ['Dourado acima de 6 kg', c => c.esp === 'dourado' && c.kg >= 6], ['Traíra no Sapinho de Pelo', c => c.esp === 'traira' && c.mosca === 'sapo']],
   },
   {
+    id: 'saochico', isca: 2, caiaque: true, nome: 'Barra de São Chico', regiao: 'São Francisco do Sul, SC', tipo: 'foz', momento: 'Nascer do sol na foz',
+    peixes: { peva: 4, flecha: 4, anchova: 5, xareu: 3, galo: 4 },
+    ceu: { topo: '#aab9e2', meio: '#d8d4d0', baixo: '#f0cc99', nuvem: '#ffe0b0', sombra: '#a08a90', cobre: .3 },
+    sol: [2.38, .2], luz: ['#ffcb98', 1.9], hemi: ['#c6d4f4', '#808898', 1.75], nevoa: ['#cfae9c', .0016],
+    agua: { rasa: '#6f7876', funda: '#1f2b39', turva: .95, amin: .34, amax: .93, onda: .042 },
+    chao: { areia: '#a9a19c', grama: '#7c8f5c', grama2: '#929466', rocha: '#8a8f96', fundo: '#6d675a' },
+    raio: 60, fases: [1.3, .6, 2.1], banco: [.1, 8, .3, 3.5], morro: 0, corrente: -.4,
+    montes: [], flora: [],
+    grama: ['#7d9a5c', '#a0a674', 11000], capimE: .36, florE: .008, flores: ['#f3d34a', '#ffffff'], gramaMin: 3.6, vento: 1.2, som: 'mar', gaivotas: 6, garcas: 3,
+    desafios: [['Robalo-flecha acima de 5 kg', c => c.esp === 'flecha' && c.kg >= 5], ['Robalo-peva no Camarão', c => c.esp === 'peva' && c.mosca === 'camarao'], ['Xaréu no popper', c => c.esp === 'xareu' && c.mosca === 'popper']],
+  },
+  {
     id: 'nordeste', isca: 0, caiaque: true, nome: 'Praia dos Coqueiros', regiao: 'Litoral do Nordeste', tipo: 'praia', momento: 'Maré baixa, sol alto',
     peixes: { ubarana: 6, permit: 2, tarpon: 2, flecha: 4, barracuda: 2 },
     ceu: { topo: '#1f7fd0', meio: '#6cc0ee', baixo: '#b5e4f4', nuvem: '#ffffff', sombra: '#b3d0e6', cobre: .4 },
