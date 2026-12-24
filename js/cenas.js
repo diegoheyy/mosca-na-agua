@@ -66,7 +66,15 @@ const CENAS = {
       const t = S.t, p = S.px.p; embala(S, j, .5, 2.1); if (t > 2.1 && t < 4.1) { S.velA = .03; S.prof = -.06; S.rolo = 1.25 * suave(2.1, 2.7, t); S.alvoB = .85; S.olhar = .25; } if (S.passa(2.7)) j.fala('Ué, será que ele está bem?', '', 1.5); if (t > 3.3 && t < 4.1) { S.cutuca = true; }
       if (S.passa(4.1)) { S.cutuca = false; S.rolo = 0; S.prof = -.45; S.velA = 5; S.px.vel = 5; j.mundo.anel(p.x, p.z, 2); j.mundo.respingo(p.x, .06, p.z, 46, 3); j.som('arranca'); j.som('cai'); j.treme = .45; j.fala('Estava só fingindo!', 'bom', 1.9); } if (t > 4.1) { S.velA = 5; S.alvoB = 0; } S.incl = -.3 * pulso(t, 4.1, 5.2); }
   },
+  corda: { // só na ponte: desce o peixe no passaguá de corda e ele sai nadando
+    fim: 7, pode: (S, j) => !!j.mundo.ponte?.em, passo(S, j) {
+      const t = S.t, pt = j.mundo.ponte, n = S.rn, ps = j.pescador, topo = pt.y(n.z) + .62, e = lim(S.px.esc * 1.05, .75, 1.5), y = t < 3.6 ? mix(topo, -.24, suave(1.15, 2.75, t)) : mix(-.24, n.yR, suave(3.6, 4.9, t)), k = Math.sin(t * 7.5) * (t < 2.75 || t > 3.6 && t < 4.9 ? 1 : 0); S.zoom = 1; S.agito = .5; S.noPuca = suave(.5, 1.05, t);
+      if (t > .7 && t < 5) { const m = S.kM = suave(.7, 1.1, t); S.mE.set(.13, 1.12 + .13 * k, .5); S.mD.set(-.07, 1.12 - .13 * k, .47); S.maosJa = t > .95 || S.noPuca > .5; S.incl = .16 * m; S.olhar = .28 * m; } const mao = t > .95 && t < 4.95 ? ps.maoE.clone() : null; pt.usa(n, y, e, mao); S.boca = V3(n.g.position.x, y + .04 + S.px.esc * .03, n.z);
+      if (S.passa(1.2)) j.fala('Desce o peixe pela corda', 'ok', 1.7); if (S.passa(2.65)) { j.mundo.anel(n.x, n.z, 1.8); j.mundo.respingo(n.x, .06, n.z, 20, 1.6); j.som('pousa'); } if (S.passa(3.2)) { S.solta(); j.fala('Saiu nadando rio abaixo', 'bom', 1.7); } if (t > 3.2) { S.velA = 2; S.rumoA = 1.45; }
+      if (t > 5 && t < 6.7) { S.mE.set(.4 + Math.sin(t * 9) * .11, 1.86, .18); S.mD.set(-.3, 1.05, .36); S.maosJa = true; } if (S.passa(5.1)) j.fala('Até a próxima!', 'bom', 1.6); }
+  },
 };
+const DA_PONTE = /^(corda|salto|malabar|chapeu)$/; // solturas que fazem sentido lá de cima
 
 const PUCA_E_SOLTURA = {
   /* nado simples de um peixe em cena: vira para o rumo pedido e desvia do raso */
@@ -84,12 +92,36 @@ const PUCA_E_SOLTURA = {
   /* ---------- captura com passaguá ---------- */
   pousaPeixe() { // cansou: agora é com o passaguá que está nas costas
     const b = this.ultB = this.briga, px = b.px, r = Math.random(), forte = b.rel > .4 && !b.finais; this.fimBriga(); this.estado('rede'); px.est = 'foto'; px.vel = .6; px.curva = 0; this.foto = px; this.redeT = 0; this.falhaT = 0; this.pulo = null;
-    this.redeV = this.forcaRede ?? (forte && !b.fugiu && r < .08 ? 'desvia' : b.rel > .15 && r < .22 ? 'segunda' : r > .94 && this.salvo.total > 1 ? 'pula' : ''); $('#hud').classList.add('foto'); this.fala('Cansou! Pegue o passaguá', 'bom', 1.6);
+    this.redeV = this.forcaRede ?? (forte && !b.fugiu && r < .08 ? 'desvia' : b.rel > .15 && r < .22 ? 'segunda' : r > .94 && this.salvo.total > 1 ? 'pula' : ''); $('#hud').classList.add('foto'); this.fala(this.mundo.ponte?.em ? 'Cansou! Desça o passaguá na corda' : 'Cansou! Pegue o passaguá', 'bom', 1.6); this.rn = null;
   },
   voltaBriga() { // viu o passaguá e disparou: a briga continua
     const b = this.ultB, px = this.foto, d = this.dir; this.foto = null; px.g.scale.setScalar(px.esc); px.est = 'fisgado'; px.p.addScaledVector(d, .9); px.p.y = -.25; Object.assign(b, { en: .38, dano: 0, frouxo: 0, fugiu: 1, finais: 9, quer: false, ten: .5 }); this.briga = b; $('#hud').classList.remove('foto'); $('#hud').classList.add('briga'); this.estado('briga'); this.caiNaAgua(px); this.arranca('Viu o passaguá e disparou!');
   },
+  /* captura de cima da ponte: vai até o corrimão, desce o passaguá de corda, o peixe entra e ele iça */
+  enredaPonte(dt) {
+    const pt = this.mundo.ponte, ps = this.pescador, P = ps.p, px = this.foto, m = this.mundo, rd = ps.rede, l = this.linha; if (!this.rn) { this.rn = pt.rede(P, px.p.x < pt.x ? -1 : 1); this.andaP = 0; }
+    const n = this.rn, alvo = pt.posto(n), dx = alvo.x - P.x, dz = alvo.z - P.z, D = Math.hypot(dx, dz), chegou = D < .06 || this.andaP > 3, e = lim(px.esc * 1.05, .75, 1.5), topo = pt.y(n.z) + .62; rd.a = rd.b = 0; ps.agacha = 0;
+    if (!chegou) { this.andaP += dt; const v = Math.min(D, dt * 2.9); P.x += dx / D * v; P.z += dz / D * v; ps.vel = 2.4; } else ps.vel = mix(ps.vel, 0, dt * 9); this.dir.set(n.s, 0, 0); ps.yaw = this.gira(ps.yaw, chegou || D < .8 ? n.s * Math.PI / 2 : Math.atan2(dx, dz), dt * 9);
+    let q = 0; const t0 = this.redeT; if (chegou) { if (this.redeV === 'segunda' && t0 >= 1.75) { if (!this.falhaT) { this.som('bate'); this.fala('Passou do lado! Tente de novo', 'ruim', 1.5); m.respingo(n.x, .06, n.z, 24, 2); } this.falhaT += dt; q = this.falhaT / 1.7; if (q >= 1) { this.redeV = ''; q = 0; } } else this.redeT += dt; }
+    const t = this.redeT, passa = k => t0 < k && t >= k, no = suave(1.3, 1.75, t), sobe = lim((t - 1.85) / 1.5, 0, 1) * 4, puxada = Math.floor(Math.min(3.999, sobe)), icado = (puxada + suave(0, .75, Math.min(4, sobe) - puxada)) / 4; if (this.redeV === 'desvia' && passa(1.6)) { this.rn = null; return this.voltaBriga(); }
+    const y = t < 1.85 ? mix(mix(n.yR, topo, suave(0, .3, t)), -.3, suave(.35, 1.3, t)) + .75 * pulso(q, 0, .8) : mix(-.3, topo, icado), ritmo = t < 1.3 ? Math.sin(t * 8) : t > 1.85 && t < 3.35 ? Math.cos((sobe - puxada) * TAU) : 0, mo = ps.maos; mo.kE = suave(0, .3, t) * suave(3.75, 3.4, t); mo.E.set(.13, 1.12 + .16 * ritmo, .5); ps.inclina = .2 * suave(.3, .8, t) * suave(3.7, 3.2, t) - .06 * (ritmo + 1) * icado; ps.olhar = .3 * suave(.3, .8, t) * (1 - icado);
+    ps.tetaAlvo = 1.5; ps.ladoAlvo = -.45; ps.flexAlvo.copy(px.p).sub(ps.ponta).normalize().multiplyScalar(this.pulo ? 0 : mix(.7, .12, icado)); ps.atualiza(dt, this.cam); pt.usa(n, y, mix(.72, e, suave(0, .5, t)), mo.kE > .5 ? ps.maoE.clone() : null); const c = V3(n.g.position.x, y + .05 + px.esc * .03, n.z);
+    if (passa(1.05)) { m.anel(n.x, n.z, 1.3); m.respingo(n.x, .05, n.z, 14, 1.5); this.som('puxa'); } if (passa(1.75)) { m.anel(n.x, n.z, 2); m.respingo(n.x, .1, n.z, 46, 2.4 + Math.min(1, px.esc)); this.som('cai'); this.treme = .4; if (!this.demo) navigator.vibrate?.([50, 40, 90]); this.fala('No passaguá! Agora é içar', 'bom', 1.5); } for (const k of [1.95, 2.33, 2.7, 3.08]) if (passa(k)) this.som('puxa');
+    if (this.redeV === 'pula' && t > 3.25) { // salta lá do alto e volta para o rio
+      if (!this.pulo) { this.pulo = { v: V3(n.s * 1.5, 3.1, .9), ar: true }; this.som('salta'); this.fala('Pulou da ponte!', 'ruim', 2); m.respingo(px.p.x, px.p.y, px.p.z, 20, 1.6); if (!this.demo) navigator.vibrate?.([30, 30, 60]); }
+      const u = this.pulo; if (u.ar) { u.v.y -= 9.4 * dt; px.p.addScaledVector(u.v, dt); px.vel = 2.4; px.rumo = Math.atan2(u.v.x, u.v.z); px.g.rotation.set(-u.v.y * .24, px.rumo, Math.sin(this.T * 11) * .5, 'YXZ'); px.pose(dt, 1.3); px.g.position.copy(px.p); if (px.p.y < 0 && u.v.y < 0) { u.ar = false; this.caiNaAgua(px, 1.2); } } else this.nadaLivre(px, dt, 1.45, 3.2);
+      l.L = 2.3; l.solta(ps.ponta, dt, this.vento, null); if (t > 5.4) { this.vaiEmbora(px); this.mostraPeixe(px, true); } return;
+    }
+    const lado = pulso(q, 0, 1), foraR = V3(n.x + n.s * .75, -.1 - px.esc * .05, n.z), g = foraR.lerp(c, no * (1 - Math.min(1, lado * 1.6))).add(V3(n.s * lado * .5, 0, lado * .95)); if (lado || t < 1.85) g.y = Math.min(g.y, -.1); const dg = px.p.distanceTo(g); px.p.lerp(g, t > 1.85 ? 1 : no > 0 ? Math.min(1, dt * (q ? 7 : 14)) : Math.min(1, dt * (chegou && t > .7 ? 5 : 2.8) / Math.max(.01, dg)));
+    px.vel = t > 1.85 ? 1.2 : q ? 2 : .8; px.curva = Math.sin(this.T * (t > 1.85 ? 15 : 7)) * (t > 1.85 ? .16 + .14 * suave(3.4, 2, t) : .16); px.rumo = this.gira(px.rumo, t > 1.3 || dg < .5 ? -n.s * .25 + (n.s > 0 ? Math.PI : 0) + lado : Math.atan2(g.x - px.p.x, g.z - px.p.z), dt * 5); const sb = suave(1.85, 2.4, t); px.g.scale.setScalar(mix(px.esc, Math.min(px.esc, 1.3), icado)); px.g.rotation.set(.12 * sb, px.rumo, .9 * sb + Math.sin(this.T * 13) * .09 * sb, 'YXZ'); px.pose(dt, 1); px.g.position.copy(px.p);
+    if (t > 1.9 && t < 3.6 && Math.random() < dt * 34) m.respingo(c.x + (Math.random() - .5) * .5, y - .3, c.z + (Math.random() - .5) * .5, 1, .3);
+    const b = V3(0, 0, .46 * px.g.scale.x).applyQuaternion(px.g.quaternion).add(px.p); l.L = ps.ponta.distanceTo(b) * 1.02; l.tensa(ps.ponta, b, mix(.7, .3, icado), this.T); if (t > 3.8) this.mostraPeixe(px);
+  },
+  cameraPonte(pos, olha, retrato, alto = suave(1.9, 3.2, this.redeT)) { // de fora da ponte: aberta enquanto a rede está na água, fecha no pescador quando ela sobe
+    const pt = this.mundo.ponte, P = this.pescador.p, s = this.rn?.s || Math.sign(this.dir.x) || 1, x = pt.x + s * 1.9, H = P.y; pos.set(x + s * (retrato ? 4 : mix(3.3, 2.9, alto)), H * mix(.75, .95, alto) + 1, P.z + (retrato ? 2.8 : mix(3.1, 2.5, alto))); olha.set(x - s * .45, mix(H * .5 + .75, H + .75, alto), P.z - .15); return [retrato ? 68 : mix(59, 47, alto), 3];
+  },
   enreda(dt) {
+    if (this.mundo.ponte?.em) return this.enredaPonte(dt);
     const ps = this.pescador, P = ps.p, px = this.foto, m = this.mundo, rd = ps.rede, d = V3(px.p.x - P.x, 0, px.p.z - P.z), D = d.length(), t0 = this.redeT; if (D > .3 && t0 < 1.15) this.dir.copy(d.multiplyScalar(1 / D)); const f = this.dir, y = ps.yaw = this.gira(ps.yaw, Math.atan2(f.x, f.z), dt * 7);
     let u = 0; if (this.redeV === 'segunda' && t0 >= 1.55) { if (!this.falhaT) { this.som('bate'); this.fala('Passou do lado! Tente de novo', 'ruim', 1.5); m.respingo(ps.boca.x, .06, ps.boca.z, 24, 2); } this.falhaT += dt; u = this.falhaT / 1.7; if (u >= 1) { this.redeV = ''; u = 0; } } else if (!(t0 > .5 && t0 < .6 && D > 1.8)) this.redeT += dt * .8;
     const t = this.redeT, h = m.alt(P.x, P.z), passa = k => t0 < k && t >= k; ps.vel = mix(ps.vel, 0, dt * 8); if (this.redeV === 'desvia' && passa(1.55)) return this.voltaBriga();
@@ -115,7 +147,8 @@ const PUCA_E_SOLTURA = {
   soltaPeixe() { if (this.est !== 'foto') return; $('#foto').hidden = true; if (!this.foto) { $('#hud').classList.remove('foto'); this.camY = Math.atan2(this.dir.x, this.dir.z); return this.recolhe(); } this.iniciaSolta(); },
   iniciaSolta(id) {
     const px = this.foto, m = this.mundo, ps = this.pescador, P = ps.p, a0 = Math.atan2(this.dir.x, this.dir.z); let a = a0, b = -9; for (let i = 0; i < 24; i++) { const g = i / 24 * TAU, x = Math.sin(a0 + g), z = Math.cos(a0 + g); let f = 0; for (const q of [1.5, 3, 5]) f += Math.min(.7, -m.alt(P.x + x * q, P.z + z * q)); f -= Math.abs(volta(g)) * .22; if (f > b) { b = f; a = a0 + g; } }
-    const d = this.dir.set(Math.sin(a), 0, Math.cos(a)); if (!this.barco?.dentro) { for (let i = 0; i < 22 && m.alt(P.x, P.z) > -.36; i++) { P.x += d.x * .1; P.z += d.z * .1; } P.y = m.alt(P.x, P.z); } ps.yaw = a; ps.vel = 0; ps.rede.agua = Math.max(0, -P.y);
+    const pt = m.ponte?.em ? m.ponte : null, rn = pt?.rede(P, Math.sign(Math.sin(a0)) || 1); if (pt) { P.copy(pt.posto(rn)); a = rn.s * Math.PI / 2; }
+    const d = this.dir.set(Math.sin(a), 0, Math.cos(a)); if (!this.barco?.dentro && !pt) { for (let i = 0; i < 22 && m.alt(P.x, P.z) > -.36; i++) { P.x += d.x * .1; P.z += d.z * .1; } P.y = m.alt(P.x, P.z); } ps.yaw = a; ps.vel = 0; ps.rede.agua = Math.max(0, -P.y);
     const J = this, S = this.cena = {
       px, t: 0, t0: 0, b: 0, alvoB: 0, preso: true, ar: false, nada: false, off: V3(), local: null, giroZ: 0, incl: 0, olhar: 0, agito: .4, velA: .8, rumoA: null, prof: -.45, giroR: 3, rolo: 0, kE: 1, noPuca: 0, agacha: null, mD: V3(-.23, 1.16, .4), mE: V3(.23, 1.16, .4), D: V3(-.23, 1.16, .4), E: V3(.23, 1.16, .4), maosJa: false, cam: 'frente', amigos: [], extra: [], zoom: 1, olhaY: 0, ui: -1, e: Math.min(px.esc, 1.15), v: V3(),
       passa: k => S.t0 < k && S.t >= k, passaU(i) { if (i === this.ui) return false; this.ui = i; return true; }, frente: (q, l = 0) => V3(P.x + d.x * q + d.z * l, 0, P.z + d.z * q - d.x * l),
@@ -124,10 +157,10 @@ const PUCA_E_SOLTURA = {
       lanca(fr, cima, lat = 0, daAgua) { const k = daAgua ? px.rumo : ps.yaw; S.v.set(Math.sin(k) * fr + Math.cos(k) * lat, cima, Math.cos(k) * fr - Math.sin(k) * lat); if (daAgua) { px.p.y = .02; J.mundo.respingo(px.p.x, .1, px.p.z, 40, 3); J.mundo.anel(px.p.x, px.p.z, 1.8); } S.preso = S.nada = false; S.ar = true; J.som('salta'); if (!J.demo) navigator.vibrate?.(30); },
       coracao() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ff4a5e'; x.beginPath(); x.moveTo(32, 56); x.bezierCurveTo(-8, 28, 10, 2, 32, 18); x.bezierCurveTo(54, 2, 72, 28, 32, 56); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.position.copy(px.p).add(V3(0, .3, 0)); s.scale.setScalar(.01); s.renderOrder = 8; J.mundo.cena.add(s); S.extra.push({ o: s, t: 0 }); },
     };
-    S.id = id || this.escolheCena(S); const c = CENAS[S.id]; S.fim = c.fim; this.estado('solta'); this.corta = true; this.treme = 0; ps.maos.D.copy(S.D); ps.maos.E.copy(S.E); c.ini?.(S, this);
+    S.rn = rn; S.id = id || this.escolheCena(S); const c = CENAS[S.id]; S.fim = c.fim; this.estado('solta'); this.corta = true; this.treme = 0; ps.maos.D.copy(S.D); ps.maos.E.copy(S.E); c.ini?.(S, this);
   },
   escolheCena(S) { // sempre a menos vista entre as que cabem agora
-    const v = this.salvo.cenas = this.salvo.cenas || {}, l = Object.keys(CENAS).filter(k => !(this.barco?.dentro && /rodeia|tombo/.test(k))).filter(k => !CENAS[k].pode || CENAS[k].pode(S, this)), n = Math.min(...l.map(k => v[k] || 0)), c = l.filter(k => (v[k] || 0) === n), k = Object.keys(v).length ? c[Math.floor(Math.random() * c.length)] : 'mao'; v[k] = (v[k] || 0) + 1; this.salva(); return k;
+    const v = this.salvo.cenas = this.salvo.cenas || {}, l = Object.keys(CENAS).filter(k => !(this.barco?.dentro && /rodeia|tombo/.test(k)) && (!this.mundo.ponte?.em || DA_PONTE.test(k))).filter(k => !CENAS[k].pode || CENAS[k].pode(S, this)), n = Math.min(...l.map(k => v[k] || 0)), c = l.filter(k => (v[k] || 0) === n), k = Object.keys(v).length || this.mundo.ponte?.em ? c[Math.floor(Math.random() * c.length)] : 'mao'; v[k] = (v[k] || 0) + 1; this.salva(); return k;
   },
   soltaCena(dt) {
     const S = this.cena, px = S.px, ps = this.pescador, m = this.mundo, l = this.linha, rd = ps.rede, y = ps.yaw; S.t0 = S.t; S.t += dt; const t = S.t; rd.agua = Math.max(0, -ps.p.y); if (S.id !== 'puca') rd.a = rd.b = 0; S.off.set(0, 0, 0); S.incl = S.olhar = S.giroZ = 0; S.maosJa = S.cutuca = false; CENAS[S.id].passo(S, this, dt); if (S.passa(.45)) this.som('puxa');
@@ -135,7 +168,7 @@ const PUCA_E_SOLTURA = {
     const H = PEITO.clone().lerp(V3(0, Math.max(rd.agua - .03, .14), .68), S.b).add(S.off); if (S.preso) { S.mD.set(-ps.vao * .92 + H.x, H.y - .04, H.z - .03); S.mE.set(ps.vao * .92 + H.x, H.y - .04, H.z - .03); } else if (!S.maosJa) { S.mD.set(-.31, H.y - .02, H.z - .1); S.mE.set(.31, H.y - .02, H.z - .1); } if (S.cutuca) { const q = ps.g.worldToLocal(px.p.clone()); S.mE.copy(q).add(V3(.05, .06 + .05 * Math.sin(t * 16), -.05)); }
     const k = S.preso && !S.off.lengthSq() || t < .1 ? 1 : 1 - Math.exp(-dt * 16), mo = ps.maos; mo.D.lerp(S.mD, k); mo.E.lerp(S.mE, k); mo.kD = 1; mo.kE = S.kE; ps.atualiza(dt, this.cam);
     if (S.preso || S.local) { // nas mãos (ou no ar, entre elas)
-      const a = ps.br[0].q, b = ps.br[1].q, c = S.local ? S.local.clone() : (S.kE < .5 ? a.clone().add(V3(ps.vao * .92, 0, 0)) : a.clone().add(b).multiplyScalar(.5)).add(V3(0, .04, .03)); c.applyMatrix4(ps.g.matrixWorld); if (S.noPuca) c.lerp(ps.boca, S.noPuca); px.p.copy(c); px.rumo = y - Math.PI / 2; px.vel = S.agito; px.curva = Math.sin(t * 13) * .22 * Math.min(1.6, S.agito); px.g.scale.setScalar(S.e); px.g.rotation.set(0, px.rumo, S.giroZ + .05 * Math.sin(t * 2) + (S.agito > 1 ? Math.sin(t * 27) * .16 : 0), 'YXZ'); px.pose(dt, .5 + S.agito * .5); px.g.position.copy(px.p);
+      const a = ps.br[0].q, b = ps.br[1].q, c = S.local ? S.local.clone() : (S.kE < .5 ? a.clone().add(V3(ps.vao * .92, 0, 0)) : a.clone().add(b).multiplyScalar(.5)).add(V3(0, .04, .03)); c.applyMatrix4(ps.g.matrixWorld); if (S.noPuca) c.lerp(S.boca || ps.boca, S.noPuca); px.p.copy(c); px.rumo = y - Math.PI / 2; px.vel = S.agito; px.curva = Math.sin(t * 13) * .22 * Math.min(1.6, S.agito); px.g.scale.setScalar(S.e); px.g.rotation.set(0, px.rumo, S.giroZ + .05 * Math.sin(t * 2) + (S.agito > 1 ? Math.sin(t * 27) * .16 : 0), 'YXZ'); px.pose(dt, .5 + S.agito * .5); px.g.position.copy(px.p);
     } else {
       S.e = mix(S.e, px.esc, Math.min(1, dt * 1.6)); px.g.scale.setScalar(S.e);
       if (S.ar) { S.v.y -= 9.4 * dt; px.p.addScaledVector(S.v, dt); px.rumo = this.gira(px.rumo, Math.atan2(S.v.x, S.v.z), dt * 5); px.vel = 2.2; px.curva = Math.sin(t * 15) * .4; px.g.rotation.set(-S.v.y * .24, px.rumo, Math.sin(t * 9) * .8, 'YXZ'); px.pose(dt, 1.3); px.g.position.copy(px.p); if (px.p.y < Math.max(0, m.alt(px.p.x, px.p.z)) && S.v.y < 0) { S.ar = false; S.nada = true; this.caiNaAgua(px); } }
@@ -150,7 +183,12 @@ const PUCA_E_SOLTURA = {
   },
   pulaCena() { if (this.est === 'solta' && this.cena.t > .8) this.fimSolta(); },
   cameraSolta(pos, olha, retrato) {
+    if (this.mundo.ponte?.em) { const S = this.cena, r = this.cameraPonte(pos, olha, retrato, S.id === 'corda' ? 1 - suave(1, 2, S.t) * suave(5.4, 4.6, S.t) : 1 - .8 * suave(1.2, 2, S.t)); S.kc = mix(S.kc || 0, S.preso || S.local || S.id === 'corda' && S.t > 4.3 ? 0 : .3, .04); olha.lerp(V3(S.px.p.x, Math.max(0, S.px.p.y), S.px.p.z), S.kc); return r[0]; }
     const S = this.cena, P = this.pescador.p, d = this.dir, r = V3(d.z, 0, -d.x), h = P.y * .45, z = (retrato ? 1.25 : 1) * S.zoom; if (S.cam === 'longe') { pos.copy(P).addScaledVector(d, -2.6 * z).addScaledVector(r, 1.9); pos.y = h + 2.1; olha.copy(P).addScaledVector(d, 3.4); olha.y = .8; } else { pos.copy(P).addScaledVector(d, 2.1 * z).addScaledVector(r, 1.75 * z); pos.y = h + 1.4; olha.copy(P).addScaledVector(d, .6); olha.y = S.olhaY + P.y + mix(1.03, .8, S.b) + .2 * S.b * Math.max(0, -P.y); }
     S.kc = mix(S.kc || 0, S.preso || S.local ? 0 : S.cam === 'longe' ? .75 : .2, .04); olha.lerp(V3(S.px.p.x, Math.max(0, S.px.p.y), S.px.p.z), S.kc); return retrato ? 60 : S.cam === 'longe' ? 44 : 47;
   },
 };
+
+/* roll cast de cima da ponte: a linha encosta na água depois do guarda-corpo, e não debaixo das tábuas */
+const dloopSolo = Linha.prototype.dloop;
+Linha.prototype.dloop = function (ponta, u, k, pe, dt) { const f = this.m.ponte?.em ? 1.7 : 0; return f + dloopSolo.call(this, ponta, u, k, f ? pe.clone().addScaledVector(u, f) : pe, dt); };
