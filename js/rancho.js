@@ -245,7 +245,7 @@ const VISITA = {
   get bichoPerto() { const f = this.mundo?.foz; return !this.demo && this.est === 'andar' && !this.barco?.dentro && f?.bichos ? f.bichos.perto(this.pescador.p) : null; },
   carinho() {
     const b = this.bichoPerto; if (!b || this.T - (this.carT || -9) < 1.2) return; this.carT = this.T; const r = this.mundo.foz.bichos.carinho(b) || {}, S = this.salvo.bichos ||= {}, novo = !S[b.tipo]; S[b.tipo] = (S[b.tipo] || 0) + 1; const n = Object.keys(S).length, T = RANCHO_ESPECIES; if (r.som) this.som(r.som); navigator.vibrate?.(20);
-    this.pescador.puxao = 1; this.fala(novo ? `${r.texto || 'Gostou de você!'} Bicho novo: ${n} de ${T}` : r.texto || 'Gostou de você!', novo ? 'bom' : 'ok', 2.8); if (novo) setTimeout(() => this.som('bom'), 350);
+    this.pescador.puxao = 1; const tx = (r.texto || 'Gostou de você!').replace(/([^.!?])$/, '$1.'); this.fala(novo ? `${tx} Bicho novo: ${n} de ${T}` : tx, novo ? 'bom' : 'ok', 2.8); if (novo) setTimeout(() => this.som('bom'), 350);
     const fe = this.salvo.feitos[this.L.id] ||= []; if (!fe[0] && n >= 8) { fe[0] = 1; this.fala('Desafio feito: amigo de oito bichos do rancho!', 'bom', 4); this.som('vitoria'); } this.salva();
   },
   /* botão de carinho e nome da água onde se está */
