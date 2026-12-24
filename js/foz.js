@@ -167,8 +167,17 @@ class Foz {
     const pc = ['#d9cdb0', '#e4dfd4', '#c9b48a', '#d4c0ae', '#b9c4c4', '#e6d29a'], tc = ['#8f5a44', '#7a4f40', '#9c6a50', '#6f6a68']; for (let x = -118, i = 0; x < 104; x += 14 + r() * 4, i++) { const z = this.rua(x) + 12.5 + r() * 2, k = (this.rua(x + 1) - this.rua(x - 1)) / 2; casa(x, z, -Math.atan(k), 8 + r() * 3.5, 7 + r() * 2, r() < .3 ? 5.9 : 3.1, pc[i % 6], tc[Math.floor(r() * 4)]); }
     for (const [x, z, h] of [[113, 13, 3.1], [116, -2, 5.9], [114, -19, 3.1], [113, -36, 5.9], [109, -52, 3.1], [106, -72, 5.9], [104, -90, 3.1]]) casa(x, z, Math.PI / 2, 9 + r() * 3, 8, h, COR(pc[Math.floor(r() * 6)]).multiplyScalar(.34), '#33291f'); // do outro lado do rio
     { const x = 110, z = 30, y = o.alt(x, z) - .2, M = M4(x, y, z, 0, Math.PI / 2 + .12), v = COR('#3d4a54'), add = (g, m, c) => G.add(g, M.clone().multiply(m), c); add(new THREE.BoxGeometry(13.4, 10.4, 8.4), M4(0, 5.2, 0), COR('#dfe1e2')); for (let a = 0; a < 3; a++) { add(new THREE.BoxGeometry(12.6, 2.1, .3), M4(0, 2 + a * 3.4, -4.25), v); add(new THREE.BoxGeometry(14, .3, 1.7), M4(0, .7 + a * 3.4, -4.9), br); for (let i = -3; i < 4; i++) add(new THREE.BoxGeometry(.24, 2.2, .4), M4(i * 2.05, 2 + a * 3.4, -4.3), br); add(new THREE.BoxGeometry(.3, 2, 7), M4(-6.75, 2 + a * 3.4, 0), v); } add(new THREE.BoxGeometry(14, .5, 9), M4(0, 10.6, 0), br); add(new THREE.BoxGeometry(4.4, 2.5, 4), M4(-1, 12, 0), COR('#5b6064')); add(new THREE.BoxGeometry(3.4, .5, 3), M4(-1, 13.4, 0), COR('#42464a')); }
-    { const pe = COR('#26282c'); for (const [g, d, e] of [[11, 63, 1], [12.4, 66, .95], [19, 92, 1], [-46, 74, 1]]) { const p = noRumo(g, d), y = Math.max(0, o.alt(p.x, p.z)), T = M4(p.x, y, p.z, 0, r() * 6, 0, e), add = (h, m, c) => G.add(h, T.clone().multiply(m), c); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.075, .06, .85, 5), M4(s * .1, .42, s * .1, s * -.2), pe); add(new THREE.CapsuleGeometry(.17, .42, 3, 7), M4(0, 1.12, 0), COR(d % 2 ? '#3a4450' : '#5a4a44')); add(new THREE.SphereGeometry(.12, 7, 6), M4(0, 1.6, 0), COR('#5b4336')); } } // gente caminhando na areia
+    this.povo(o);
     solto(G);
+  }
+  /* gente na praia: casal passeando, corrida, quem olha o mar, conversa e um passeio com o caramelo */
+  povo(o) {
+    const q = { cena: o.cena, alt: o.alt, obst: o.obst, g_: o.g_, piso: (x, z) => this.piso(x, z) }, perto = [[-9, -13.5], [-19, -10.5], [-31, -8.5], [-43, -14.5], [-57, -20]], longe = [[10, -56], [15.5, -41], [24, -27], [25.5, -13], [34, -5]];
+    const f = new Figurantes(q, [
+      { modo: 'anda', rota: perto, vai_e_volta: true, gente: 'loira' }, { modo: 'anda', rota: perto, com: 0, gente: 'surfista' },
+      { modo: 'anda', rota: longe, vai_e_volta: true, gente: 'senhor' }, { modo: 'parado', x: 29, z: -13, rumo: Math.PI * .97, gente: 'ruiva' },
+      { modo: 'conversa', x: -25, z: -15.5, rumo: 1.2, gente: 'amiga' }, { modo: 'conversa', x: -23.55, z: -14.95, rumo: -1.95, gente: 'rapaz' }, { modo: 'crianca', x: -28, z: -17, r: 3, gente: 'menina' },
+    ]); this.gente = [f, new Bichos(q, [{ tipo: 'cachorro', n: 1, area: [-150, -130, 100, 40], op: { dono: f.l[2] } }])];
   }
   /* palmeiras, árvores da rua e da outra margem, restinga */
   mato(o, r) {
