@@ -216,6 +216,7 @@ class Cardume {
   sai(p) { this.px = this.px.filter(x => x !== p); }
   get raso() { return .5 + Math.max(.3, ...this.px.map(p => p.esc)) * .16; } // água mínima para o grupo
   fundoOk(x, z) { return this.m.alt(x, z) < -this.raso && this.m.S(x, z) > (this.barco ? -999 : -46) && this.m.borda.fim(x, z) > 2.5 && (this.tq === undefined || this.m.foz.tanque(x, z) === this.tq && (!this.brejo || this.m.foz.brejo(x, z))); }
+  mesmaTurma(c) { if (this.tq === undefined) return true; const P = this.j.pescador.p; return c.tq === this.tq && c.brejo === this.brejo && Math.hypot(c.c.x - P.x, c.c.z - P.z) < 26; } // no rancho cada água conta os seus, e só os que estão perto de fato
   get longeDele() { return this.tq !== undefined && this.m.foz.tanqueDe(this.j.pescador.p) !== this.tq; } // o pescador está noutra água
   vaga(p, o) { const s = Math.sin(this.rumo), c = Math.cos(this.rumo), T = this.j.T, lx = p.lx + Math.sin(T * .31 + p.k) * .22, lz = p.lz + Math.sin(T * .23 + p.k * 2) * .3; return o.set(this.c.x + s * lz + c * lx, 0, this.c.z + c * lz - s * lx); }
   livre(a, b, q, r) { // o caminho passa por água funda o bastante e longe do pescador?
@@ -223,7 +224,7 @@ class Cardume {
   }
   rota() {
     const cv = this.j.ceva; if (cv?.ativa && (this.f.come.racao || 0) > .3) for (let i = 0; i < 30; i++) { const g = Math.random() * TAU, r = 1 + Math.random() * 1.7, x = cv.c.x + Math.sin(g) * r, z = cv.c.z + Math.cos(g) * r; if (!this.fundoOk(x, z) || Math.hypot(x - this.c.x, z - this.c.z) < 1.7) continue; this.alvo.set(x, 0, z); this.t = 7; this.perto = true; this.passadas = 0; this.pressa = this.c.distanceTo(cv.c) > 5 ? 1 : 0; return true; }
-    const j = this.j, q = j.pescador.p, pertoDe = this.barco ? 9.5 : LONGE + 1, outros = j.cardumes.filter(c => c !== this && c.perto && c.tq === this.tq).length; this.passadas = this.perto ? this.passadas + 1 : 0; this.perto = outros < 2 || this.perto && outros < 3 && this.passadas < 4; let [a, b] = this.perto ? [9, 19] : [24, 40]; const o = V3(); this.t = 26; this.pressa = 0;
+    const j = this.j, q = j.pescador.p, pertoDe = this.barco ? 9.5 : LONGE + 1, outros = j.cardumes.filter(c => c !== this && c.perto && this.mesmaTurma(c)).length; this.passadas = this.perto ? this.passadas + 1 : 0; this.perto = outros < 2 || this.perto && outros < 3 && this.passadas < 4; let [a, b] = this.perto ? [9, 19] : [24, 40]; const o = V3(); this.t = 26; this.pressa = 0;
     if (this.barco) { this.perto = outros < 3 || this.perto && outros < 4 && this.passadas < 5; [a, b] = this.perto ? [10.5, 20] : [26, 38]; }
     for (let i = 0; i < 70; i++) { const g = Math.random() * TAU, r = a + Math.random() * (b - a) + (i > 45 ? (i - 45) * .6 : 0); o.set(q.x + Math.sin(g) * r, 0, q.z + Math.cos(g) * r); if (o.distanceTo(this.c) < 5 || !this.livre(this.c, o, q, pertoDe)) continue; this.alvo.copy(o); return true; }
     for (let i = 0; i < 40; i++) { const g = Math.random() * TAU, r = 3 + Math.random() * 7; o.set(this.c.x + Math.sin(g) * r, 0, this.c.z + Math.cos(g) * r); if (this.fundoOk(o.x, o.z) && o.distanceTo(q) > Math.min(LONGE, this.c.distanceTo(q))) { this.alvo.copy(o); return true; } } return false;
@@ -252,7 +253,7 @@ class Cardume {
   atualiza(dt) {
     const j = this.j, m = this.m, q = j.pescador.p, c = this.c; this.t -= dt; this.susto = Math.max(0, (this.susto || 0) - dt); const dq = c.distanceTo(V3(q.x, 0, q.z));
     const bc = this.barco; if (bc) this.acompanha(bc, q, dq, dt); else this.some = false;
-    this.descansa = Math.max(0, (this.descansa || 0) - dt); if (dq > 58 && !this.pressa && !this.some && !this.descansa && !(this.tq !== undefined && this.longeDele)) { this.descansa = 4; this.poe(j.cardumes.filter(x => x !== this && x.perto && x.tq === this.tq).length < 2); }
+    this.descansa = Math.max(0, (this.descansa || 0) - dt); if (dq > 58 && !this.pressa && !this.some && !this.descansa && !(this.tq !== undefined && this.longeDele)) { this.descansa = 4; this.poe(j.cardumes.filter(x => x !== this && x.perto && this.mesmaTurma(x)).length < (this.brejo ? 3 : 2)); }
     const d = Math.hypot(this.alvo.x - c.x, this.alvo.z - c.z); if (d < 1.6 || this.t <= 0) this.rota();
     let g = Math.atan2(this.alvo.x - c.x, this.alvo.z - c.z); const guarda = bc ? 9.5 : LONGE; if (dq < guarda && !j.demo) { const f = Math.atan2(c.x - q.x, c.z - q.z); g += volta(f - g) * lim((guarda - dq) / 2.5, 0, .85); } // contorna o pescador
     const parado = !this.pressa && !this.susto && Math.sin(j.T * .19 + this.fase) > .62; this.vel = mix(this.vel, this.susto ? 2.6 : this.pressa ? 1.7 : parado ? .1 : .34 + .3 * this.f.forca, dt * 1.6); this.parado = parado;

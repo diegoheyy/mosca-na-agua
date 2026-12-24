@@ -568,10 +568,10 @@ const LUGARES = [
   },
   {
     id: 'rancho', isca: 1, caiaque: true, nome: 'Rancho', regiao: 'São José dos Pinhais, PR', tipo: 'rancho', momento: 'Sábado de sol',
-    peixes: { traira: 7, carpa: 3, pacu: 3, bass: 5, tilapia: 10, douradao: 2, pintado: 1, bagre: 2, carpacapim: 2 }, ceva: true, aerador: true,
+    peixes: { traira: 9, carpa: 3, pacu: 3, bass: 5, tilapia: 10, douradao: 1, pintado: 1, bagre: 2, carpacapim: 2 }, ceva: true, aerador: true,
     /* cada água tem os seus peixes. brejo: espécies que só ficam na beirada com mato. kg: faixa de peso naquela água */
     tanques: [
-      { nome: 'Lago do Rancho', aviso: 'traíra no mato, carpa e pacu no meio', peixes: { traira: 7, carpa: 3, pacu: 3, douradao: 2, pintado: 1, bass: 2 }, brejo: ['traira'] },
+      { nome: 'Lago do Rancho', aviso: 'traíra no mato, carpa e pacu no meio', peixes: { traira: 9, carpa: 3, pacu: 3, douradao: 1, pintado: 1, bass: 2 }, brejo: ['traira'] },
       { nome: 'Tanque das tilápias', aviso: 'só tilápia, e ela adora ração', peixes: { tilapia: 10 } },
       { nome: 'Laguinho do bass', aviso: 'cheio de filhote, vá de isca pequena', peixes: { bass: 9 }, kg: { bass: [.06, .42] }, juntos: { bass: 3 } },
       { nome: 'Tanque das carpas', aviso: 'carpa grande e bagre no fundo', peixes: { carpa: 3, carpacapim: 2, bagre: 2 }, juntos: { carpacapim: 2 } },
