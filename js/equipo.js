@@ -29,13 +29,13 @@ const EQUIPO = {
   guardaLinha() { if (this.est !== 'andar' && this.est !== 'briga') this.recolhe(); },
 };
 
-/* Foco: um anel só, em cima do que importa agora. No arremesso ele fecha até a hora de soltar; na briga segue o peixe e mostra a tensão. */
+/* Foco: um anel só, em cima do que importa agora. No roll cast ele fecha até a hora de soltar; na briga segue o peixe e mostra a tensão. */
 const FOCO = {
   foco() {
     const el = $('#foco'), e = this.est, b = this.briga, F = this.foco_ ||= { x: 0, y: 0, on: false }; let p = null, tipo = '', k = '', t = '', v = 0;
     if (this.demo) { el.className = ''; F.on = false; return; }
     if (b) { const q = b.px.p; p = V3(q.x, Math.max(0, q.y) + .08, q.z); tipo = 'b'; v = lim(b.ten, 0, 1); k = b.sinal; t = b.modo === 'salto' ? 'Saltou: solte' : k === 'vai' ? 'Recolha' : b.arr ? 'Deixe correr' : 'Solte'; }
-    else if (/^(tras|frente|rolaP)$/.test(e)) { p = this.alvo.position.clone(); tipo = 'c'; const n = this.nota(this.t); v = lim(this.t / this.Tu, 0, 1); k = n === 1 ? 'vai' : this.t > this.Tu ? 'para' : ''; t = e === 'frente' ? (k === 'vai' ? 'Segure ou deixe pousar' : 'Linha abrindo') : k ? 'Solte!' : 'Espere'; }
+    else if (e === 'rolaP') { p = this.alvo.position.clone(); tipo = 'c'; const n = this.nota(this.t); v = lim(this.t / this.Tu, 0, 1); k = n === 1 ? 'vai' : this.t > this.Tu ? 'para' : ''; t = k ? 'Solte!' : 'Espere'; }
     if (!p) { if (F.on) { el.className = ''; F.on = false; } return; }
     p.project(this.cam); const s = p.z > 1 ? -1 : 1, W = innerWidth, H = innerHeight, x = lim((p.x * s + 1) * W / 2, 90, W - (TOQUE ? 210 : 90)), y = lim((1 - p.y * s) * H / 2, H * .24, H - 78), z = F.on && F.tipo === tipo ? .35 : 1; F.x = mix(F.x, x, z); F.y = mix(F.y, y, z); F.on = true; F.tipo = tipo;
     el.style.transform = `translate(${F.x.toFixed(1)}px,${F.y.toFixed(1)}px)`; el.style.setProperty('--v', v.toFixed(3)); const c = `on ${tipo} ${k}`; if (el.className !== c) el.className = c; const l = el.lastElementChild; if (l.textContent !== t) l.textContent = t;
@@ -43,6 +43,6 @@ const FOCO = {
   /* câmera calma: sempre atrás do pescador, sem cortes. O peixe fica no centro e o pescador no canto */
   cameraCalma(pos, olha, retrato, dt) {
     const b = this.briga, P = this.pescador.p, q = b.px.p, n = Math.hypot(q.x - P.x, q.z - P.z); this.camY = this.gira(this.camY, Math.atan2(this.dir.x, this.dir.z), dt * 1.5); const u = V3(Math.sin(this.camY), 0, Math.cos(this.camY)), r = V3(-u.z, 0, u.x), Y = Math.max(P.y, -.7), D = this.folga(P, u, retrato ? 6.6 : 5.6);
-    pos.copy(P).addScaledVector(u, -D).addScaledVector(r, retrato ? .7 : 1.75); pos.y = Y + 2.75; olha.copy(P).lerp(V3(q.x, 0, q.z), lim(4.5 / Math.max(1, n) + .32, .4, .8)); olha.y = Y * .4 + 1.1 + (b.modo === 'salto' ? .35 : 0); return [(retrato ? 64 : 53) - Math.min(9, n * .3), 2.6];
+    pos.copy(P).addScaledVector(u, -D).addScaledVector(r, retrato ? .7 : 1.75); pos.y = Y + 2.75; olha.copy(P).lerp(V3(q.x, 0, q.z), lim(4.5 / Math.max(1, n) + .32, .4, .8)); olha.y = Y * .4 + 1.1 + (b.modo === 'salto' ? .35 : 0); return [(retrato ? 64 : 53) - Math.min(9, n * .3) - lim((n - 32) * .14, 0, 13), 2.6]; // longe, no backing, a lente fecha aos poucos
   },
 };

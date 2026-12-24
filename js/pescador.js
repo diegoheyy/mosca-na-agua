@@ -94,7 +94,8 @@ const NL = 56; // pontos da linha
 class Linha {
   constructor(mundo) {
     this.m = mundo; this.p = Array.from({ length: NL }, () => V3()); this.v = Array.from({ length: NL }, () => V3()); this.L = 3; this.fita = new Fita(mundo.cena, NL, COR_LINHA, .013, .0024); this.lider = new Fita(mundo.cena, 14, '#ffffff', .004, .0011, .75); this.fio = new Fita(mundo.cena, 8, COR_LINHA, .008, .0014);
-    this.arrasto = 0; this.fundoMosca = 0; this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
+    this.arrasto = 0; this.falta = 0; this.vP = 0; this.ritmo = 1.5; this.fundoMosca = 0; // falta: linha que a mão ainda vai puxar; vP: velocidade da puxada
+    this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
     const G = this.mosca = new THREE.Group(); mundo.cena.add(G); this.anel = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false })); this.anel.rotation.x = -Math.PI / 2; this.anel.renderOrder = 6; mundo.cena.add(this.anel);
   }
   troca(m, tam = 1, cor = 0) { this.mosca.clear(); this.tamM = [.72, 1, 1.45][tam]; const a = MODELO_MOSCA[m.id]; const M = (g, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, op = 1) => { c = tingeCor(c, cor); const k = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, transparent: op < 1, opacity: op, side: THREE.DoubleSide, emissive: c, emissiveIntensity: .25 })); k.position.set(x, y, z); k.scale.set(sx, sy, sz); this.mosca.add(k); return k; }; a(M); }
@@ -125,6 +126,7 @@ class Linha {
   solta(ponta, dt, vento, mosca) {
     const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, m = this.m;
     for (let k = 0; k < n; k++) {
+      if (this.falta > 0) { const q = Math.min(this.falta, this.vP * h); this.falta -= q; this.L -= q; if (this.falta < 1e-4) this.falta = 0; }
       this.p[0].copy(ponta); const ant = this.ant ||= this.p.map(() => V3()), cor = this.cor ||= this.p.map(() => V3());
       for (let i = 1; i < NL; i++) {
         ant[i].copy(this.p[i]); cor[i].set(0, 0, 0);

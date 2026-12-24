@@ -21,7 +21,7 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | F | vara, iscas, tamanho e cor |
 | Esc | pausa |
 
-**Onde olhar:** um anel só. No arremesso ele fecha sobre o alvo e fica verde na hora de soltar. Na briga ele segue o peixe: verde, recolha; vermelho, solte.
+**Onde olhar:** no arremesso, o relógio da vara (10h e 2h): solte quando a bolinha entra na faixa acesa. No roll cast, um anel fecha sobre o alvo e fica verde na hora de soltar. Na briga o anel segue o peixe: verde, recolha; vermelho, solte.
 
 **Equipamento:** isca grande chama peixe grande. A vara certa tira o peixe depressa; com vara leve demais, o grande briga muito e pode arrebentar a linha.
 

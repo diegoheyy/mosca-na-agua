@@ -36,6 +36,10 @@
   <div id="batida"><b id="batidaTxt"></b><kbd id="batidaTecla"></kbd></div>
   <div id="arvore" hidden>Árvore atrás: <span class="so-mouse"><kbd>R</kbd></span> roll cast</div>
   <div id="foco" aria-hidden="true"><i></i><u></u><span></span></div>
+  <div id="relogio" aria-hidden="true">
+    <svg viewBox="0 0 200 116"><path class="tr" d="M35.7 50A84 84 0 0 1 164.3 50"/><path class="zf" d="M35.7 50A84 84 0 0 1 52 35"/><path class="zt" d="M148 35A84 84 0 0 1 164.3 50"/><text x="17" y="66">10h</text><text x="183" y="66">2h</text><g id="agulha"><path d="M100 104V34" /></g><circle class="eixo" cx="100" cy="104" r="7"/><circle id="bolinha" cx="35.7" cy="50" r="8"/></svg>
+    <b id="relTxt"></b>
+  </div>
   <div id="tensao"><div class="cab"><b id="bNome"></b><span><svg id="bSeta" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="bAcao"></span></span></div>
     <div class="barra fina"><i id="enB"></i></div><div class="leg fo"><span class="so">Fôlego do peixe</span></div></div>
   <button id="bMosca"><span id="moscaImg"></span><span class="tx"><b id="moscaNome"></b><small id="moscaTipo"></small><small class="cx">Vara e iscas <kbd class="so-mouse">F</kbd></small></span></button>
@@ -60,9 +64,9 @@
   <div class="aula">
     <ol>
       <li><b>Leve atrás e segure.</b> Segure <span class="so-mouse">o clique</span><span class="so-toque">o botão Arremessar</span>. A vara para às 2 horas e a linha abre nas suas costas.</li>
-      <li><b>Olhe o anel no alvo.</b> Ele fecha enquanto a linha estica. Quanto mais linha fora, mais demora.</li>
-      <li><b>Anel verde: solte.</b> A vara para às 10 horas e o laço desenrola sobre a água.</li>
-      <li><b>Repita ou pouse.</b> Segure de novo quando a linha abrir à frente e ganhe metros a cada falso arremesso. Não segure, e ela pousa.</li>
+      <li><b>Olhe o relógio da vara.</b> A bolinha corre até a faixa acesa enquanto o laço estica. Quanto mais linha fora, mais demora.</li>
+      <li><b>Bolinha na faixa: solte.</b> A vara para às 10 horas e o laço desenrola sobre a água.</li>
+      <li><b>Repita ou pouse.</b> Segure de novo quando a linha abrir à frente e ganhe metros a cada falso arremesso. Não segure: a linha atira para longe e pousa.</li>
     </ol>
     <div class="tab">
       <h3>Movimentos</h3>
@@ -70,8 +74,8 @@
         <div><dt><kbd>Esquerda</kbd></dt><dd>toque e deslize para andar; no arremesso, muda a direção</dd></div>
         <div><dt><kbd>Direita</kbd></dt><dd>deslize no cenário para girar a câmera e mirar</dd></div>
         <div><dt><kbd>Puxar</kbd></dt><dd>puxada de linha (strip); no arremesso, dupla tração</dd></div>
-        <div><dt><kbd>Roll</kbd></dt><dd>roll cast, para fugir das árvores: segure até a barriga da linha formar atrás e solte</dd></div>
-        <div><dt><kbd>Corrigir</kbd></dt><dd>ajeita a linha quando o vento arrasta a mosca</dd></div>
+        <div><dt><kbd>Roll</kbd></dt><dd>roll cast, para fugir das árvores: segure até o anel fechar no alvo e solte</dd></div>
+        <div><dt><kbd>Corrigir</kbd></dt><dd>acende quando o vento arrasta a mosca: a vara vira a barriga da linha contra ele</dd></div>
         <div><dt><kbd>Cevar</kbd></dt><dd>joga ração na água (só nos pesqueiros)</dd></div>
         <div><dt><kbd>Correr</kbd></dt><dd>liga a corrida; ela desliga quando você para</dd></div>
         <div><dt><kbd>Caiaque</kbd></dt><dd>aparece perto do caiaque; reme com o manche</dd></div>
@@ -81,7 +85,7 @@
         <div><dt><kbd>Mouse</kbd></dt><dd>mira; botão direito arrastado gira a câmera</dd></div>
         <div><dt><kbd>Espaço</kbd></dt><dd>puxada de linha (strip); no arremesso, dupla tração</dd></div>
         <div><dt><kbd>R</kbd></dt><dd>roll cast: segure até a barriga da linha formar atrás e solte</dd></div>
-        <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>corrigir a linha (mending) contra o vento</dd></div>
+        <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>corrigir a linha (mending) para a esquerda ou a direita, contra o vento</dd></div>
         <div><dt><kbd>G</kbd> <kbd>B</kbd></dt><dd>jogar ração (nos pesqueiros); subir e descer do caiaque</dd></div>
         <div><dt><kbd>V</kbd></dt><dd>óculos polarizados, para ver os peixes</dd></div>
         <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>vara e iscas; recolher tudo</dd></div>

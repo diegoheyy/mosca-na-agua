@@ -71,10 +71,10 @@ const AGUA_COR = ['Água clara: a cor natural engana melhor', 'Água turva: a co
 
 /* varas. kg: peixe em que ela trabalha no limite | lanca: metros de linha | peso: isca mais pesada que arremessa bem */
 const VARAS = [
-  { n: 3, nome: 'Leve', m: 2.3, kg: 1.2, lanca: 17, peso: .9, r: .8, cor: '#c9a13a' },
-  { n: 5, nome: 'Média', m: 2.7, kg: 4, lanca: 21, peso: 1.9, r: 1, cor: '#3d7a52' },
-  { n: 8, nome: 'Forte', m: 2.8, kg: 12, lanca: 24, peso: 3, r: 1.25, cor: '#2f5f9a' },
-  { n: 10, nome: 'Pesada', m: 3.05, kg: 32, lanca: 27, peso: 4, r: 1.5, cor: '#8a2f3a' },
+  { n: 3, nome: 'Leve', m: 2.3, kg: 1.2, lanca: 20, peso: .9, r: .8, cor: '#c9a13a' },
+  { n: 5, nome: 'Média', m: 2.7, kg: 4, lanca: 27, peso: 1.9, r: 1, cor: '#3d7a52' },
+  { n: 8, nome: 'Forte', m: 2.8, kg: 12, lanca: 33, peso: 3, r: 1.25, cor: '#2f5f9a' },
+  { n: 10, nome: 'Pesada', m: 3.05, kg: 32, lanca: 39, peso: 4, r: 1.5, cor: '#8a2f3a' },
 ];
 
 /* fisga: 'vara' = levantar a vara | 'linha' = strip-set, puxar a linha
