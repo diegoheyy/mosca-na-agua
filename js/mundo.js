@@ -143,6 +143,31 @@ const FLORA = {
     }
     return G.fim();
   },
+  /* touceira de bananeira: pés de alturas diferentes, folhas largas rasgadas pelo vento, cacho com coração e palha seca */
+  bananeira(r, cor = '#6fa33a', o = {}) {
+    const G = new Geo(), pes = o.pes || 3, a0 = COR(cor), claro = COR(cor).lerp(COR('#e6ef8e'), .42), nerv = COR('#d9e39a'), seca = COR('#a98a4c'), pal = COR('#8fa05a'), pal2 = COR('#7a5f3c');
+    const folha = (T, az, el, L, W, vel, seg) => { // nervura em arco; cada lado é feito de tiras soltas
+      const dh = V3(Math.cos(az), 0, Math.sin(az)), lado = V3(-dh.z, 0, dh.x), P = t => T.clone().addScaledVector(dh, L * t * Math.cos(el * (1 - t * .55))).add(V3(0, Math.sin(el) * L * t - L * (.66 - .24 * Math.sin(el)) * t * t, 0)), p = [], ns = [];
+      for (let k = 0; k < seg; k++) for (const s of [-1, 1]) {
+        const t0 = .13 + k / seg * .87, t1 = .13 + (k + 1) / seg * .87 - (r() < .5 ? .006 + r() * .018 : 0), w = t => W * Math.pow(Math.sin(Math.PI * Math.min(1, t * .87 + .1)), .5), cai = .12 + r() * .4, b0 = P(t0), b1 = P(t1), q0 = b0.clone().addScaledVector(lado, s * w(t0)).addScaledVector(dh, .1), q1 = b1.clone().addScaledVector(lado, s * w(t1) * (.9 + r() * .1)).addScaledVector(dh, .1); q0.y -= w(t0) * cai; q1.y -= w(t1) * cai; p.push(...(s > 0 ? [b0, b1, q0, b1, q1, q0] : [b1, b0, q0, q1, b1, q0]));
+      }
+      const g = new THREE.BufferGeometry().setFromPoints(p); g.computeVertexNormals(); const f0 = a0.clone().lerp(seca, vel), f1 = claro.clone().lerp(seca, vel * .9); G.add(g, null, v => { const d = v.clone().sub(T), l = Math.abs(d.dot(lado)) / W; return f0.clone().multiplyScalar(.7 + .3 * Math.min(1, d.length() / L)).lerp(f1, suave(.1, .95, d.length() / L) * .8).lerp(seca, suave(.75, 1.1, l) * .25); }, { sway: v => .25 + v.distanceTo(T) * .55, cima: .5 });
+      if (!o.leve) { const q = []; for (let k = 0; k < 5; k++) { const u = P(k / 5).add(V3(0, .012, 0)), v = P((k + 1) / 5 - .01).add(V3(0, .012, 0)), w0 = lado.clone().multiplyScalar(.032 - k * .005), w1 = lado.clone().multiplyScalar(.027 - k * .005); q.push(u.clone().add(w0), u.clone().sub(w0), v.clone().add(w1), u.clone().sub(w0), v.clone().sub(w1), v.clone().add(w1)); } const n = new THREE.BufferGeometry().setFromPoints(q); n.computeVertexNormals(); G.add(n, null, nerv.clone().lerp(f1, .25), { sway: v => .25 + v.distanceTo(T) * .55, cima: .7 }); }
+    };
+    for (let i = 0; i < pes; i++) {
+      const a = i / pes * TAU + r(), q = i ? .5 + r() * .5 : .12, h = i === 0 ? 2.7 + r() * .5 : i === 1 ? 2 + r() * .5 : .9 + r() * .5, B = V3(Math.cos(a) * q, -.3, Math.sin(a) * q), T = B.clone().add(V3(Math.cos(a) * h * .1, h + .3, Math.sin(a) * h * .1)), R = .075 + h * .028, N = o.leve ? 8 : i < 2 ? 9 : 6, L = (o.leve ? 1.75 : 1.5) + h * .36;
+      G.add(...entre(B, T, R * 1.25, R * .7, o.leve ? 5 : 8), v => pal.clone().lerp(pal2, suave(.45, .75, fbm(v.x * 6 + i, v.y * 1.3 + v.z * 6, 2)) * .8).multiplyScalar(.8 + v.y * .1));
+      for (let k = 0; k < N; k++) folha(T, a + k * 2.4 + r() * .5, mix(1.42, .18, (k / (N - 1)) ** .8), L * (.82 + r() * .3), ((o.leve ? .36 : .29) + h * .055) * (.9 + r() * .25), k > N - 2 ? .3 + r() * .5 : r() * .12, o.leve ? 5 : 8);
+      if (!o.leve && i < 2) for (let k = 0; k < 3; k++) { const z = a + 2 + k * 2.1, m = T.clone().add(V3(Math.cos(z) * R, -.25 - k * .3, Math.sin(z) * R)), g = new THREE.BufferGeometry().setFromPoints([m, m.clone().add(V3(Math.cos(z + .8) * .16, -.35, Math.sin(z + .8) * .16)), m.clone().add(V3(Math.cos(z) * .22, -1.15, Math.sin(z) * .22)), m, m.clone().add(V3(Math.cos(z) * .22, -1.15, Math.sin(z) * .22)), m.clone().add(V3(Math.cos(z - .8) * .16, -.35, Math.sin(z - .8) * .16))]); g.computeVertexNormals(); G.add(g, null, seca, { sway: .5, cima: .3 }); } // palha seca pendurada
+      if (!o.leve && i === 0) { // cacho: engaço arqueado, pencas e coração roxo
+        const z = a + .9, d = V3(Math.cos(z), 0, Math.sin(z)), e = [T.clone(), T.clone().addScaledVector(d, .38).add(V3(0, .18, 0)), T.clone().addScaledVector(d, .55).add(V3(0, -.25, 0)), T.clone().addScaledVector(d, .57).add(V3(0, -1.2, 0))]; for (let k = 0; k < 3; k++) G.add(...entre(e[k], e[k + 1], .035, .028, 5), pal, { sway: .5 });
+        for (let k = 0; k < 4; k++) for (let j = 0; j < 7; j++) { const w = j / 7 * TAU + k * .4, y = e[2].y - .02 - k * .17, ro = .19 - k * .014, c = COR('#8fae3c').lerp(COR('#f2cf3a'), lim(.75 - k * .16 + (r() - .5) * .2, 0, 1)); G.add(...entre(V3(e[2].x + Math.cos(w) * .05, y, e[2].z + Math.sin(w) * .05), V3(e[2].x + Math.cos(w) * ro, y + .1, e[2].z + Math.sin(w) * ro), .038, .026, 3), c, { sway: .5 }); }
+        G.add(new THREE.SphereGeometry(.11, 8, 7), M4(e[3].x, e[3].y - .12, e[3].z, 0, 0, 0, .85, 1.75, .85), COR('#7d2f4e'), { sway: .5 });
+      }
+    }
+    return G.fim();
+  },
+  bananal: (r, c) => FLORA.bananeira(r, c || '#6a9c3a', { pes: 2, leve: 1 }), // versão leve, para fechar o fundo
   arbusto(r, cor = '#5b8038') { const G = new Geo(); for (let i = 0; i < 5; i++) { const a = r() * TAU, q = i ? .55 : 0, s = .45 + r() * .3; tufo(G, Math.cos(a) * q, s * .55, Math.sin(a) * q, s, s * .8, s, cor, i * 4 + r() * 5, { det: 1, sway: .4 }); } return G.fim(); },
   moita(r, cor = '#4f7a36') { // sub-bosque fechado: barato, vai às centenas
     const G = new Geo(), c2 = COR(cor).lerp(COR('#c9cf6a'), .28), c3 = COR(cor).multiplyScalar(.72); for (let i = 0; i < 4; i++) { const a = i * 1.9 + r(), q = i ? .8 : 0, s = .7 + r() * .45; tufo(G, Math.cos(a) * q, s * .5, Math.sin(a) * q, s * 1.1, s * .85, s, i === 1 ? c2 : i === 2 ? c3 : cor, i * 4 + r() * 9, { det: 1, sway: .35, am: .42 }); }
@@ -223,7 +248,7 @@ const SEM_REFLEXO = 1;      // camada só da câmera principal (capim, partícul
 function criaMundo(L) {
   semente = L.id.length * 131 + L.id.charCodeAt(0) * 17 + L.id.charCodeAt(1);
   const rnd = sorteio(semente), cena = new THREE.Scene(), U = { uT: { value: 0 }, uV: { value: L.vento } };
-  const praia = L.tipo === 'praia', [f1, f2, f3] = L.fases;
+  const praia = L.tipo === 'praia', rio = L.tipo === 'rio', [f1, f2, f3] = L.fases;
   const sol = V3(Math.sin(L.sol[0]) * Math.cos(L.sol[1]), Math.sin(L.sol[1]), Math.cos(L.sol[0]) * Math.cos(L.sol[1]));
   const lixo = [];
   const g_ = o => (lixo.push(o), o);
@@ -231,7 +256,10 @@ function criaMundo(L) {
   /* ----- relevo: s = distância até a margem (+ terra, - água) ----- */
   const Raio = a => L.raio * (1 + .15 * Math.sin(2 * a + f1) + .09 * Math.sin(3 * a + f2) + .05 * Math.sin(5 * a + f3));
   const costa = x => 5 * Math.sin(x * .03 + f1) + 2.6 * Math.sin(x * .075 + f2) - (L.baia || 0) * x * x;
-  const S = praia ? (x, z) => z - costa(x) + 20 : (x, z) => Math.hypot(x, z) - Raio(Math.atan2(z, x));
+  // rio: corre ao longo de x em curvas largas e some atrás do mato nas duas pontas
+  const leito = x => 4.6 * Math.sin(x * .031 + f1) + 2.1 * Math.sin(x * .067 + f2) + Math.sign(x) * .011 * Math.max(0, Math.abs(x) - 60) ** 2, largR = x => L.raio * (1 + .09 * Math.sin(x * .047 + f3));
+  const Srio = (x, z) => Math.abs(z - leito(x)) / Math.hypot(1, leito(x + .5) - leito(x - .5)) - largR(x);
+  const S = rio ? Srio : praia ? (x, z) => z - costa(x) + 20 : (x, z) => Math.hypot(x, z) - Raio(Math.atan2(z, x));
   const [k1, dRaso, k2, pMax] = L.banco;
   const altF = (x, z) => {
     const s = S(x, z);
@@ -244,8 +272,14 @@ function criaMundo(L) {
     if (!malhaY) return altF(x, z); const d = TAM / RES, a = lim((x + TAM / 2) / d, 0, RES - .001), b = lim((z + TAM / 2) / d, 0, RES - .001), i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, W = RES + 1, y00 = malhaY[j * W + i], y10 = malhaY[j * W + i + 1], y01 = malhaY[(j + 1) * W + i], y11 = malhaY[(j + 1) * W + i + 1];
     return f + g < 1 ? y00 + (y10 - y00) * f + (y01 - y00) * g : y11 + (y01 - y11) * (1 - f) + (y10 - y11) * (1 - g);
   };
-  const inicio = praia ? { x: 0, z: costa(0) - 20 + 3.2 } : { x: 0, z: Raio(Math.PI / 2) + 3 };
+  const inicio = rio ? { x: 0, z: leito(0) + largR(0) + 3 } : praia ? { x: 0, z: costa(0) - 20 + 3.2 } : { x: 0, z: Raio(Math.PI / 2) + 3 };
 
+  const naPonte = L.ponte ? { x: L.ponte, zm: leito(L.ponte), meia: largR(L.ponte) + 3.3 } : null; // eixo da ponte
+  const longeP = (x, z, f) => !naPonte || Math.abs(x - naPonte.x) > f || Math.abs(z - naPonte.zm) > naPonte.meia + f + 1.5;
+  const trilhaP = (x, z) => { // caminho batido do ponto de partida até a ponte
+    if (!naPonte) return 0; const px = naPonte.x, z0 = naPonte.zm - naPonte.meia, z1 = naPonte.zm + naPonte.meia, t = lim((x - inicio.x) / (px - inicio.x), 0, 1), d = Math.hypot(x - mix(inicio.x, px, t), z - mix(inicio.z + .5, z1 + 1, t));
+    return suave(1.7, .6, Math.min(d, Math.hypot(x - px, Math.max(0, z0 - 7 - z, z - z0 - 1))));
+  };
   const cA = COR(L.chao.areia), cG = COR(L.chao.grama), cG2 = COR(L.chao.grama2), cR = COR(L.chao.rocha), cF = COR(L.chao.fundo), cG0 = cG.clone(), cM = COR(L.chao.mata || L.chao.grama).multiplyScalar(L.chao.mata ? 1 : .55);
   const gT = g_(new THREE.PlaneGeometry(TAM, TAM, RES, RES)); gT.rotateX(-Math.PI / 2);
   const P = gT.attributes.position, colT = new Float32Array(P.count * 3), dados = new Uint16Array(P.count * 4), HF = THREE.DataUtils.toHalfFloat;
@@ -255,7 +289,7 @@ function criaMundo(L) {
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), y = P.getY(i), s = S(x, z), n = fbm(x * .16, z * .16, 3), incl = 1 - gT.attributes.normal.getY(i), c = cA.clone();
     if (s < 0) c.lerp(cF, suave(0, 8, -s) * (.7 + n * .5)).multiplyScalar(.95 + (n - .5) * .5);
-    else { c.multiplyScalar(mix(.72, 1, suave(.1, 1.6, s))); cG.copy(cG0).lerp(cM, suave(gMin + 5, gMin + 24, s + (n - .5) * 14) * .72); c.lerp(cG.clone().lerp(cG2, suave(.35, .65, n)), suave(gMin - 1.4, gMin + 2, s + (n - .5) * 5)); c.lerp(cR, suave(.22, .42, incl)); }
+    else { c.multiplyScalar(mix(.72, 1, suave(.1, 1.6, s))); cG.copy(cG0).lerp(cM, suave(gMin + 5, gMin + 24, s + (n - .5) * 14) * .72); c.lerp(cG.clone().lerp(cG2, suave(.35, .65, n)), suave(gMin - 1.4, gMin + 2, s + (n - .5) * 5)); c.lerp(cR, suave(.22, .42, incl)); if (rio) c.lerp(cA, trilhaP(x, z) * .85); }
     c.toArray(colT, i * 3);
     dados[i * 4] = HF(y); dados[i * 4 + 1] = HF(lim(s, -200, 200)); dados[i * 4 + 2] = HF(n); dados[i * 4 + 3] = HF(1);
   }
@@ -334,18 +368,19 @@ function criaMundo(L) {
       if(vF>.2&&vF<.8)normal=normalize(vNormal);`);
   };
   const obst = [], arvores = [], ocup = [];
-  const altos = { araucaria: 1, conifera: 1, arvore: 1, lenga: 1, ipe: 1, selva: 1, buriti: 1, caranda: 1, coqueiro: 1, paliteiro: 1 };
+  if (naPonte) for (const s of [-1, 1]) for (let q = -2; q < 5; q++) ocup.push([naPonte.x, naPonte.zm + s * (naPonte.meia + q), 1.5]); // cabeceiras livres
+  const altos = { bananeira: 1, araucaria: 1, conifera: 1, arvore: 1, lenga: 1, ipe: 1, selva: 1, buriti: 1, caranda: 1, coqueiro: 1, paliteiro: 1 };
   const tapa = [], rala = [];
   const inst = (geo, lista, cor, sombra = true, bloco = 100) => {
     g_(geo); const B = new Map(); lista.forEach((q, i) => { const k = Math.round(q.elements[12] / bloco) * 64 + Math.round(q.elements[14] / bloco); (B.get(k) || B.set(k, []).get(k)).push(i); });
     return [...B.values()].map(ids => { const m = new THREE.InstancedMesh(geo, mV, ids.length); ids.forEach((i, k) => { m.setMatrixAt(k, lista[i]); if (cor) m.setColorAt(k, cor[i]); }); m.castShadow = sombra; m.receiveShadow = true; m.userData.n = ids.length; m.computeBoundingSphere(); m.boundingSphere.radius += 1; cena.add(m); return m; });
   };
   [...L.flora, ...(L.mata || [])].forEach(([tipo, n, s0, s1, e0, e1, cor], ordem) => {
-    const miudo = /moita|capimalto|samambaia/.test(tipo), fundo = tipo === 'bosque', denso = ordem >= L.flora.length;
+    const miudo = /moita|capimalto|samambaia/.test(tipo), fundo = /bosque|bananal/.test(tipo), denso = ordem >= L.flora.length;
     const listas = [[], []], cores = [[], []], grande = altos[tipo];
     for (let k = 0, t = 0; k < n && t < n * 60; t++) {
-      const x = (rnd() - .5) * 260, z = (rnd() - .5) * 260, s = S(x, z); if (s < s0 || s > s1) continue;
-      const di = Math.hypot(x - inicio.x, z - inicio.z); if ((grande || fundo) && di < 17) continue; if (di < (tipo === 'moita' ? 8 : 3.5)) continue; if (denso && di > 16 && fbm(x * .05 + ordem * 5, z * .05, 2) < .36) continue;
+      const x = (rnd() - .5) * (/banan/.test(tipo) ? 170 : 260), z = (rnd() - .5) * 260, s = S(x, z); if (s < s0 || s > s1) continue;
+      const di = Math.hypot(x - inicio.x, z - inicio.z); if ((grande || fundo) && di < (tipo === 'bananeira' ? 10 : 17)) continue; if (rio && (!longeP(x, z, 1.6) || trilhaP(x, z) > .1 || tipo === 'bananeira' && Math.abs(x - inicio.x) < 5 && z > inicio.z && di < 24)) continue; if (di < (tipo === 'moita' ? 8 : 3.5)) continue; if (denso && di > 16 && fbm(x * .05 + ordem * 5, z * .05, 2) < .36) continue;
       if (miudo && Math.abs(x - inicio.x) < 4 && z < inicio.z) continue;
       if (/junco|vitoria|pedra|matacao|jangada|canoa|guarda|tronco/.test(tipo) && Math.abs(x - inicio.x) < 6 && z < inicio.z + 6 && z > inicio.z - 30) continue;
       if (/jangada|canoa|guarda|tronco|quiosque|trapiche|banco/.test(tipo) && (di > 34 || /quiosque|trapiche/.test(tipo) && (di < 12 || Math.abs(x - inicio.x) < 9))) continue;
@@ -364,7 +399,7 @@ function criaMundo(L) {
     const G = new Geo(), up = V3(0, 1, 0), w = COR('#ffffff');
     for (let i = 0; i < 9; i++) { const a = i * 1.9, x = Math.cos(a) * .15 * (i % 4), z = Math.sin(a) * .15 * (i % 4), h = .2 + (i % 4) * .07, l = .1 + (i % 3) * .05, d = V3(Math.cos(a * 1.7), 0, Math.sin(a * 1.7)), p = V3(-d.z, 0, d.x).multiplyScalar(.014), b = V3(x, 0, z), m = b.clone().addScaledVector(d, l * .3).add(V3(0, h * .6, 0)), t = b.clone().addScaledVector(d, l).add(V3(0, h, 0)); const g = new THREE.BufferGeometry().setFromPoints([b.clone().sub(p), b.clone().add(p), m.clone().add(p), b.clone().sub(p), m.clone().add(p), m.clone().sub(p), m.clone().sub(p), m.clone().add(p), t]); g.computeVertexNormals(); G.add(g, null, v => w.clone().multiplyScalar(.62 + v.y * 1.25), { sway: v => v.y * 3, cima: 1 }); }
     const l = [], c = [], ca = COR(L.grama[0]), cb = COR(L.grama[1]), fl = [], fc = [];
-    for (let t = 0; l.length < L.grama[2] * 1.15 && t < 2e5; t++) { const pt = rnd() < .72, x = pt ? inicio.x + (rnd() - .5) * 84 : (rnd() - .5) * 230, z = pt ? inicio.z + (rnd() - .5) * 60 : (rnd() - .5) * 230, s = S(x, z); if (s < gMin - 1.2 || s > 40) continue; const n = fbm(x * .16, z * .16, 3); if (rnd() > .3 + n) continue; if (rnd() < s / 44) continue; const e = .75 + rnd() * .9; l.push(M4(x, alt(x, z) - .02, z, 0, rnd() * 6, 0, e, e * (.8 + n * .7), e)); c.push(ca.clone().lerp(cb, lim(n * 1.5 - .25 + (rnd() - .5) * .4, 0, 1))); if (fl.length < 420 && rnd() < .07 && n > .45) { fl.push(M4(x + .1, alt(x, z), z, 0, rnd() * 6, 0, .8 + rnd() * .6)); fc.push(COR(L.flores[Math.floor(rnd() * L.flores.length)])); } }
+    for (let t = 0; l.length < L.grama[2] * 1.15 && t < 2e5; t++) { const pt = rnd() < .72, x = pt ? inicio.x + (rnd() - .5) * 84 : (rnd() - .5) * 230, z = pt ? inicio.z + (rnd() - .5) * 60 : (rnd() - .5) * 230, s = S(x, z); if (s < gMin - 1.2 || s > 40) continue; if (rio && (!longeP(x, z, 1.15) || trilhaP(x, z) > .45)) continue; const n = fbm(x * .16, z * .16, 3); if (rnd() > .3 + n) continue; if (rnd() < s / 44) continue; const e = .75 + rnd() * .9; l.push(M4(x, alt(x, z) - .02, z, 0, rnd() * 6, 0, e, e * (.8 + n * .7), e)); c.push(ca.clone().lerp(cb, lim(n * 1.5 - .25 + (rnd() - .5) * .4, 0, 1))); if (fl.length < 420 && rnd() < .07 && n > .45) { fl.push(M4(x + .1, alt(x, z), z, 0, rnd() * 6, 0, .8 + rnd() * .6)); fc.push(COR(L.flores[Math.floor(rnd() * L.flores.length)])); } }
     capim = inst(G.fim(), l, c, false, 60); capim.forEach(m => m.layers.set(SEM_REFLEXO));
     const F = new Geo(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; F.add(new THREE.CircleGeometry(.045, 6), M4(Math.cos(a) * .045, .42, Math.sin(a) * .045, -1.3, -a), w, { sway: 1.2, cima: 1 }); } F.add(...entre(V3(), V3(0, .42, 0), .008, .006, 3), COR('#6d8a3c'), { sway: v => v.y * 2.6 });
     if (fl.length) inst(F.fim(), fl, fc, false).forEach(m => m.layers.set(SEM_REFLEXO));
@@ -373,16 +408,16 @@ function criaMundo(L) {
   /* ----- água ----- */
   const aneis = Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, -99, 0)); let iA = 0;
   const gA = g_(new THREE.PlaneGeometry(2, 2, 140, 140)); gA.rotateX(-Math.PI / 2); { const p = gA.attributes.position; for (let i = 0; i < p.count; i++) { const f = v => Math.sign(v) * (Math.abs(v) * 90 + Math.abs(v) ** 5 * 1250); p.setXYZ(i, f(p.getX(i)), 0, f(p.getZ(i))); } }
-  const uA = { uT: U.uT, uH: { value: texH }, uN: { value: texN }, uR: { value: null }, uM: { value: new THREE.Matrix4() }, uTem: { value: 1 }, rasa: { value: COR(L.agua.rasa) }, funda: { value: COR(L.agua.funda) }, k: { value: new THREE.Vector4(L.agua.turva, L.agua.amin, L.agua.amax, L.agua.onda) }, mar: { value: praia ? 1 : 0 }, S: { value: sol }, sc: { value: COR(L.luz[0]) }, ne: { value: cN }, nd: { value: L.nevoa[1] }, ceuC: { value: COR(L.ceu.meio) }, an: { value: aneis }, pol: { value: 0 } };
+  const uA = { uT: U.uT, uH: { value: texH }, uN: { value: texN }, uR: { value: null }, uM: { value: new THREE.Matrix4() }, uTem: { value: 1 }, rasa: { value: COR(L.agua.rasa) }, funda: { value: COR(L.agua.funda) }, k: { value: new THREE.Vector4(L.agua.turva, L.agua.amin, L.agua.amax, L.agua.onda) }, mar: { value: praia ? 1 : 0 }, S: { value: sol }, sc: { value: COR(L.luz[0]) }, ne: { value: cN }, nd: { value: L.nevoa[1] }, ceuC: { value: COR(L.ceu.meio) }, an: { value: aneis }, pol: { value: 0 }, cor: { value: L.corrente || 0 } };
   const mA = g_(new THREE.ShaderMaterial({
     transparent: true, uniforms: uA,
     vertexShader: `uniform float uT,mar;uniform vec4 k;uniform sampler2D uH;uniform mat4 uM;varying vec3 vW;varying vec4 vR;
       void main(){vec3 p=position;vec2 uv=(p.xz/${TAM.toFixed(1)}+.5)*${(RES/(RES+1)).toFixed(5)}+${(.5/(RES+1)).toFixed(6)};float h=texture2D(uH,clamp(uv,.002,.998)).r;float f=clamp(-h/1.4,.12,1.);
       p.y=k.w*f*(sin(p.z*.42-uT*1.25+p.x*.06)*.9+sin(p.x*.31+p.z*.17-uT*.9)*.6);vW=p;vR=uM*vec4(p.x,0.,p.z,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform float uT,mar,nd,pol,uTem;uniform vec4 k;uniform sampler2D uH,uN,uR;uniform vec3 rasa,funda,S,sc,ne,ceuC;uniform vec4 an[14];varying vec3 vW;varying vec4 vR;
+    fragmentShader: `uniform float uT,mar,nd,pol,uTem,cor;uniform vec4 k;uniform sampler2D uH,uN,uR;uniform vec3 rasa,funda,S,sc,ne,ceuC;uniform vec4 an[14];varying vec3 vW;varying vec4 vR;
       void main(){vec2 p=vW.xz;vec2 uv=(p/${TAM.toFixed(1)}+.5)*${(RES/(RES+1)).toFixed(5)}+${(.5/(RES+1)).toFixed(6)};vec4 H=texture2D(uH,clamp(uv,.002,.998));float fora=smoothstep(.44,.49,max(abs(uv.x-.5),abs(uv.y-.5)));
       float d=max(vW.y-H.r,0.)+fora*4.;float s=mix(H.g,-60.,smoothstep(.0,.3,fora));vec3 C=cameraPosition-vW;float D=length(C);vec3 V=C/D;
-      vec3 a=texture2D(uN,p*.045+vec2(uT*.011,uT*.017)).xyz,b=texture2D(uN,p*.13-vec2(uT*.02,-uT*.012)).xyz,c=texture2D(uN,p*.41+vec2(-uT*.03,uT*.035)).xyz;
+      vec2 pc=p-vec2(uT*cor,0.);vec3 a=texture2D(uN,pc*.045+vec2(uT*.011,uT*.017)).xyz,b=texture2D(uN,pc*.13-vec2(uT*.02,-uT*.012)).xyz,c=texture2D(uN,pc*.41+vec2(-uT*.03,uT*.035)).xyz;
       vec2 n=(a.xy-.5)*1.1+(b.xy-.5)*.8+(c.xy-.5)*.5*exp(-D*.03);n*=(.16+k.w*1.8)*mix(1.,.45,smoothstep(20.,160.,D));
       float brilho=0.;for(int i=0;i<14;i++){float t=uT-an[i].z;if(t<0.||t>5.)continue;vec2 q=p-an[i].xy;float r=length(q)+.001,fr=t*.95;float w=exp(-pow((r-fr)*2.6,2.))*an[i].w*exp(-t*.85);float o=cos((r-fr)*13.);n+=q/r*o*w*.55;brilho+=max(o,0.)*w;}
       vec3 N=normalize(vec3(n.x,1.,n.y));float nv=max(dot(N,V),0.);float fre=.025+.975*pow(1.-nv,5.);fre*=mix(1.,.22,pol);
@@ -391,7 +426,7 @@ function criaMundo(L) {
       vec3 L=max(sc,.0)*.95;col*=L*.5+.5;
       col+=rasa*max(0.,(a.z+b.z-1.))*.35;
       float sp=pow(max(dot(reflect(-S,N),V),0.),mix(260.,900.,.4));col=mix(col,R,fre);
-      float es=0.;float nz=texture2D(uN,p*.22+uT*.02).z*.55+texture2D(uN,p*.6-uT*.03).z*.45;
+      float es=0.;float nz=texture2D(uN,pc*.22+uT*.02).z*.55+texture2D(uN,pc*.6-uT*.03).z*.45;
       if(mar>.5){float ph=s*.46-uT*.8+(a.z-.5)*4.+sin(p.x*.08)*1.2;float o=sin(ph);es=smoothstep(.62,1.,o)*smoothstep(-19.,-7.,s)*smoothstep(.36,.62,nz)*(.35+.65*smoothstep(-14.,-2.,s));es+=smoothstep(-1.9-.8*sin(uT*.8+p.x*.1),-.2,s)*smoothstep(.3,.6,nz)*.9;}
       else es=smoothstep(.16,.0,d)*smoothstep(.42,.6,nz)*.4;
       es=clamp(es,0.,1.);col=mix(col,vec3(1.)*(sc*.35+.65),es);col+=brilho*.28*sc;col+=sc*sp*2.6*(1.-pol*.7);
@@ -441,17 +476,19 @@ function criaMundo(L) {
     const G = new Geo(), b = COR(i % 2 ? '#8a6a48' : '#f4f1e6'), h = COR(i % 2 ? '#2f6a4a' : '#f4f1e6'); G.add(new THREE.SphereGeometry(.17, 12, 8), M4(0, .08, 0, 0, 0, 0, .85, .72, 1.5), b); G.add(new THREE.ConeGeometry(.08, .2, 6), M4(0, .15, -.26, -1.1), b); G.add(...entre(V3(0, .1, .17), V3(0, .3, .22), .05, .04, 6), h); G.add(new THREE.SphereGeometry(.07, 9, 7), M4(0, .33, .24), h); G.add(new THREE.BoxGeometry(.05, .02, .09), M4(0, .32, .33), COR('#eba22c'));
     const p = malha(G), q = i * .55; cena.add(p); moveis.push(t => { const a = t * .06 - q * .14, x = 15 + Math.cos(a) * 6 + (i % 2) * .5, z = inicio.z - 24 + Math.sin(a) * 7; p.position.set(x, Math.sin(t * 2 + i) * .012, z); p.rotation.y = -a; });
   }
+  const ponte = naPonte ? new Ponte(cena, mV, naPonte.x, naPonte.zm, naPonte.meia, alt, obst, g_) : null, piso = ponte ? (x, z) => ponte.em ? ponte.piso(z) : alt(x, z) : alt; // piso: onde o pescador pisa
   // efeméridas dançando sobre a água
   const nE = praia ? 0 : 70, gE = g_(new THREE.BufferGeometry()), pe = new Float32Array(Math.max(1, nE) * 3), be = Array.from({ length: nE }, () => [(rnd() - .5) * 26, .3 + rnd() * 1.6, -rnd() * 22 + 2, rnd() * 9]);
   if (nE) { gE.setAttribute('position', new THREE.BufferAttribute(pe, 3)); const m = new THREE.Points(gE, g_(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(46./-m.z,2.,9.);gl_Position=projectionMatrix*m;}', fragmentShader: 'void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.95,.76,smoothstep(.5,.2,r)*.8);}' }))); m.frustumCulled = false; m.layers.set(SEM_REFLEXO); cena.add(m); moveis.push(t => { be.forEach(([x, y, z, f], i) => { pe[i * 3] = inicio.x + x + Math.sin(t * .9 + f) * .8; pe[i * 3 + 1] = y + Math.abs(Math.sin(t * 1.7 + f * 3)) * .6; pe[i * 3 + 2] = inicio.z + z + Math.cos(t * .7 + f) * .8; }); gE.attributes.position.needsUpdate = true; }); }
 
   return {
     assa(pintor) { pintor.passe(mN, alvoN); this.assa = null; },
+    ponte, piso, rio,
     capim, rala, tapa, L, cena, alt, S, sol, luz, agua, uA, U, obst, arvores, inicio, ondaY, anel, respingo, praia,
     atualiza(t, dt, foco) {
       U.uT.value = t; ceu.position.copy(foco).setY(0);
       luz.target.position.copy(foco); luz.position.copy(foco).addScaledVector(sol, 80);
-      moveis.forEach(f => f(t));
+      moveis.forEach(f => f(t)); ponte?.quadro(dt);
       for (let i = 0; i < NP; i++) if (pl[i] > 0) { pl[i] -= dt; pv[i * 3 + 1] -= 9 * dt; for (let k = 0; k < 3; k++) pp[i * 3 + k] += pv[i * 3 + k] * dt; pt[i] = lim(pl[i] * 2.4, 0, 1); if (pl[i] <= 0 || pp[i * 3 + 1] < -.05) { pl[i] = 0; pp[i * 3 + 1] = -99; } }
       gP.attributes.position.needsUpdate = gP.attributes.v.needsUpdate = true;
     },

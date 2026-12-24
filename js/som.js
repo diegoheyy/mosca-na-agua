@@ -10,9 +10,9 @@ class Som {
   }
   ruido(f, q, tipo = 'bandpass') { const c = this.c, s = c.createBufferSource(), k = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.br; s.loop = true; k.type = tipo; k.frequency.value = f; k.Q.value = q; s.connect(k); k.connect(g); s.start(0, Math.random() * 2); return { s, k, g }; }
   ambiente(tipo) {
-    this.tipo = tipo; if (!this.c) return; (this.fx || []).forEach(o => { try { o.s.stop(); } catch { } }); this.fx = []; const mar = tipo === 'mar', c = this.c;
+    this.tipo = tipo; if (!this.c) return; (this.fx || []).forEach(o => { try { o.s.stop(); } catch { } }); this.fx = []; const mar = tipo === 'mar', rio = tipo === 'rio', c = this.c;
     const lfo = (p, v, k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = v; g.gain.value = k; o.connect(g); g.connect(p); o.start(); this.fx.push({ s: o }); };
-    const a = this.ruido(mar ? 520 : 900, .4); a.g.gain.value = mar ? .16 : .022; a.g.connect(this.amb); lfo(a.g.gain, mar ? .11 : .23, mar ? .1 : .008); const v = this.ruido(260, .3, 'lowpass'); v.g.gain.value = .1; v.g.connect(this.amb); lfo(v.g.gain, .07, .05); this.fx.push(a, v); this.bicho = c.currentTime + 2;
+    const a = this.ruido(mar ? 520 : 900, .4); a.g.gain.value = mar ? .16 : rio ? .06 : .022; a.g.connect(this.amb); lfo(a.g.gain, mar ? .11 : .23, mar ? .1 : .008); const v = this.ruido(260, .3, 'lowpass'); v.g.gain.value = .1; v.g.connect(this.amb); lfo(v.g.gain, .07, .05); this.fx.push(a, v); this.bicho = c.currentTime + 2;
   }
   tom(f, d, v = .1, tipo = 'sine', f2 = f, q = 0, dest = this.m) { const c = this.c, t = c.currentTime + q, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .05); }
   sopro(f1, f2, d, v, q = 1.2) { const c = this.c, t = c.currentTime, { s, k, g } = this.ruido(f1, q); k.frequency.setValueAtTime(f1, t); k.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .3); g.gain.exponentialRampToValueAtTime(.0004, t + d); g.connect(this.m); s.stop(t + d + .05); }
@@ -33,7 +33,7 @@ class Som {
     if (giro > .02 && t > (this.cl || 0)) { this.cl = t + mix(.13, .021, Math.min(1, giro)); this.toca('clique', .6 + giro); }
     if (t > this.bicho) {
       const m = this.tipo; if (m === 'mar') { const f = 900 + Math.random() * 300; for (let i = 0; i < 3; i++) this.tom(f * 1.4, .24, .018, 'sawtooth', f, i * .3, this.amb); this.bicho = t + 6 + Math.random() * 11; }
-      else { const f = 1900 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4), v = .012 + Math.random() * .02; for (let i = 0; i < n; i++) this.tom(f * (1 + (i % 2) * .16), .1, v, 'sine', f * (m === 'mata' ? .7 : 1.25), i * (.12 + Math.random() * .04), this.amb); this.bicho = t + 1.4 + Math.random() * 5; }
+      else { const f = 1900 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4), v = .012 + Math.random() * .02; for (let i = 0; i < n; i++) this.tom(f * (1 + (i % 2) * .16), .1, v, 'sine', f * (/mata|rio/.test(m) ? .7 : 1.25), i * (.12 + Math.random() * .04), this.amb); this.bicho = t + 1.4 + Math.random() * 5; }
     }
     if (this.musica) this.tr.quadro(clima, abafa);
   }
