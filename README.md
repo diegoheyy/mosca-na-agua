@@ -1,6 +1,6 @@
 # Mosca n'Água
 
-Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: oito lagos (quatro deles pesqueiros com ceva de ração, três no Paraná), um rio com bananal e ponte, duas praias, 34 peixes, 24 iscas em três tamanhos e três cores, quatro varas, caiaque e seis personagens.
+Jogo de pesca com mosca (fly fishing) em 3D, direto no navegador: oito lagos (quatro deles pesqueiros com ceva de ração, três no Paraná), um rio com bananal e ponte, uma foz ao nascer do sol, duas praias, 34 peixes, 24 iscas em três tamanhos e três cores, quatro varas, caiaque e oito personagens.
 
 **Jogar:** https://diegoheyy.github.io/mosca-na-agua/
 
@@ -26,6 +26,8 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 **Equipamento:** isca grande chama peixe grande. A vara certa tira o peixe depressa; com vara leve demais, o grande briga muito e pode arrebentar a linha.
 
 **Ponte:** no Rio das Bananeiras dá para atravessar a ponte e pescar de cima dela; o peixe sobe num passaguá de corda.
+
+**São Chico:** na Barra de São Chico dá para andar no gramado e em cima das pedras, e chegar aos bancos de areia a pé ou de caiaque.
 
 **Zoom na isca:** a câmera chega perto quando vem peixe grande ou quando a isca está parada. Desliga na pausa.
 
