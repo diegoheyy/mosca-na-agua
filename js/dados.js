@@ -209,7 +209,7 @@ const PEIXES = {
     dorsal: [{ u: [.46, .57], h: .108, f: [.8, 1, .92, .76, .58, .42], r: 11, inc: .55 }], anal: [{ u: [.7, .87], h: .082, f: [.75, 1, .82, .62, .5, .42, .36], r: 26, inc: .55 }], adip: [.86, .045, .029], cauda: ['garfo', .155, .138, .48, .12], peit: { h: .17, l: .115, a: .15 }, pelv: { u: .47, l: .088 },
     cor: ['#8a681c', '#eab02a', '#fbeeb6'], tons: [[1, '#6f5518'], [.88, '#a27a1e'], [.74, '#d59d24'], [.52, '#f0b92e'], [.32, '#f7cd55'], [.15, '#fbe59c'], [0, '#fff6d2']], nad: '#ea8a24', nadD: '#dd9a34', nadC: '#ee7a1c', nadA: '#ea7a22', nadP: '#ee9a34', nadF: { A: '#d8421a', C: '#dd4a1a' }, membrana: 'rgba(120,40,14,.5)', cabeca: ['#6f5518', '#a88022', '#e6b338', '#f8dc80', '#fdf0bc'],
     nadM: [['C', 'meio', '#1d150b', .13, .98]],
-    pinta: [['faixa', '#ffe58a', .44, .16, .4, .26, 1], ['area', '#1d150b', .95, 1.1, .36, .64, .9, .03]],
+    pinta: [['linhas', '#6b4206', 12, .5], ['faixa', '#ffe58a', .44, .16, .4, .26, 1], ['area', '#1d150b', .95, 1.1, .36, .64, .9, .03]],
   },
   douradao: {
     nome: 'Douradão', cient: 'Salminus brasiliensis', kg: [7, 25], k: 1.45, forca: .95, salta: .8, fisga: 'linha', sobe: true, raro: true,
@@ -220,7 +220,7 @@ const PEIXES = {
     dorsal: [{ u: [.46, .57], h: .112, f: [.8, 1, .92, .76, .58, .42], r: 11, inc: .55 }], anal: [{ u: [.7, .87], h: .086, f: [.75, 1, .82, .62, .5, .42, .36], r: 26, inc: .55 }], adip: [.86, .048, .032], cauda: ['garfo', .155, .145, .44, .14], peit: { h: .17, l: .12, a: .15 }, pelv: { u: .47, l: .092 },
     cor: ['#6a3c0c', '#e8871a', '#ffd98a'], tons: [[1, '#4f2d0c'], [.88, '#7d480f'], [.74, '#bc6a12'], [.52, '#e78a1c'], [.32, '#f4a73a'], [.15, '#fccb74'], [0, '#ffe6b0']], nad: '#d6400f', nadD: '#c4551a', nadC: '#d8330c', nadP: '#e25a1c', nadF: { A: '#b81f0a', C: '#b81f0a' }, membrana: 'rgba(110,24,8,.55)', cabeca: ['#4f2d0c', '#8a5012', '#d67c1c', '#f6b54c', '#ffdf9c'], grao: .16,
     nadM: [['C', 'meio', '#170d06', .13, .98]],
-    pinta: [['nuvem', '#5a2c08', 12, 6, .58, .35, .5, 1, .2, 1], ['faixa', '#ffc864', .42, .16, .35, .26, 1], ['area', '#170d06', .95, 1.1, .36, .64, .9, .03]],
+    pinta: [['linhas', '#4a2404', 12, .5], ['nuvem', '#5a2c08', 12, 6, .58, .35, .5, 1, .2, 1], ['faixa', '#ffc864', .42, .16, .35, .26, 1], ['area', '#170d06', .95, 1.1, .36, .64, .9, .03]],
   },
   piraputanga: {
     nome: 'Piraputanga', cient: 'Brycon hilarii', kg: [.6, 3], k: 1.55, forca: .55, salta: .6, fisga: 'vara', sobe: true,
@@ -287,7 +287,7 @@ const PEIXES = {
     dorsal: [{ u: [.42, .56], h: .125, f: [.86, 1, .74, .54, .4, .32, .28], r: 17, inc: .6 }], anal: [{ u: [.79, .85], h: .05, f: [.9, 1, .7, .45, .3], r: 8, inc: .6 }], cauda: ['garfo', .18, .165, .66, .03], peit: { h: .14, l: .1, a: .12 }, pelv: { u: .54, l: .068 },
     cor: ['#728578', '#dce5e3', '#ffffff'], tons: [[1, '#627468'], [.88, '#8b9d90'], [.74, '#c2cfc8'], [.55, '#e3eae8'], [.25, '#f8fafa'], [0, '#ffffff']], nad: '#93a097', nadP: '#d9d3a0', nadC: '#7f8d86', nadT: .2,
     nadM: [['C', 'borda', '#3f4c48', .12, .55]],
-    pinta: [['barras', '#5d7064', [.3, .38, .46, .54, .62, .7, .78, .86], .018, .74, 1.1, .5, 0, .8], ['faixa', '#f1c46a', .3, .1, .35, .02, .16]],
+    pinta: [['linhas', '#6f847a', 9, .3, 2], ['barras', '#5d7064', [.3, .38, .46, .54, .62, .7, .78, .86], .018, .74, 1.1, .5, 0, .8], ['faixa', '#f1c46a', .3, .1, .35, .02, .16]],
   },
   tarpon: {
     nome: 'Camurupim (tarpon)', cient: 'Megalops atlanticus', kg: [10, 70], k: .95, forca: 1, salta: 1, fisga: 'linha', sobe: true, raro: true,
@@ -379,11 +379,11 @@ const PEIXES = {
     come: { andino: .9, clouser: .65, popper: .6, muddler: .5, bugger: .3 },
     nota: 'O gigante da Amazônia. Sobe para respirar ar e denuncia onde está.',
     alto: [[0, .014], [.04, .026], [.1, .038], [.2, .058], [.34, .076], [.5, .082], [.66, .078], [.82, .058], [.93, .036], [1, .03]], baixo: [[0, .014], [.04, .034], [.1, .052], [.2, .069], [.34, .082], [.5, .086], [.66, .078], [.82, .055], [.93, .034], [1, .028]], lados: [[0, .034], [.05, .044], [.12, .056], [.24, .072], [.42, .084], [.6, .078], [.8, .05], [.94, .024], [1, .014]],
-    cab: .205, boca: [.085, .74, .24, .012], labio: '#6d7668', dentro: '#b58a7c', olho: [.066, .72, .0115], olhoCor: '#c79a3c', esc: [54, 1.25, .74, 0, '#25322d', '#d0301a'], metal: .16, nado: [6.2, 1.6, 1.6, 1.2],
+    cab: .205, boca: [.085, .74, .24, .012], labio: '#6d7668', dentro: '#b58a7c', olho: [.066, .72, .0115], olhoCor: '#c79a3c', esc: [54, 1.25, .86, 0, '#25322d', '#e8361a'], metal: .16, nado: [6.2, 1.6, 1.6, 1.2],
     dorsal: [{ u: [.67, .955], h: .055, f: [.5, .8, .95, 1, .98, .9, .7], r: 34, inc: .6 }], anal: [{ u: [.72, .955], h: .052, f: [.5, .8, .95, 1, .95, .75], r: 26, inc: .6 }], cauda: ['redonda', .085, .05, .4], peit: { h: .12, l: .088, a: .1 }, pelv: { u: .52, l: .05 },
     cor: ['#33433d', '#7b8c7e', '#d9cfb8'], tons: [[1, '#2a3833'], [.86, '#3f524a'], [.66, '#64786c'], [.44, '#8b9a8a'], [.24, '#b9b8a4'], [0, '#ddd2bc']], grao: .16, nad: '#4a3c36', nadD: '#4d3a34', nadA: '#5a3630', nadC: '#33322e', nadP: '#8f7a62', cabeca: ['#2f3b35', '#4a5a50', '#728074', '#a5a690', '#d3c9b2'], cabecaA: .9,
-    nadM: [['CDA', 'pintas', '#c4301c', 26, 3.4, .1, .85]],
-    pinta: [['area', '#4e403a', .66, 1.1, 0, .9, .4, .2], ['nuvem', '#a52a1b', 26, 12, .5, .5, 0, .85, .62, 1.1, .3]],
+    nadM: [['CDA', 'pintas', '#d8351d', 46, 4.4, .1, .85]],
+    pinta: [['area', '#4e403a', .66, 1.1, 0, .9, .4, .2], ['nuvem', '#c22e1a', 30, 14, .44, .72, 0, .88, .56, 1.1, .3]],
   },
   pintado: {
     nome: 'Pintado', cient: 'Pseudoplatystoma corruscans', kg: [3, 25], k: .95, forca: .8, salta: 0, fisga: 'linha', raro: true,
