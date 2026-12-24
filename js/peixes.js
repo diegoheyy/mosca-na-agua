@@ -26,6 +26,7 @@ function pele(id) {
     if (k === 'ocelo' && p[1] <= 1) { const [, u, v, q, cor, anel] = p; if (anel) gota(X(u), Y(v), q * 1.75, q * 1.55, anel); gota(X(u), Y(v), q * 1.1, q, cor); }
     if (k === 'mancha') { const [, cor, v, h, n] = p; for (let i = 0; i < n * 3; i++) gota(X(.18 + i / n / 3 * .82), Y(v + (r() - .5) * .07), 9 + r() * 12, h * HB * (.4 + r() * .6), cor + 'a8'); }
     if (k === 'linhas') { const [, cor, n, al] = p; x.globalAlpha = al; x.strokeStyle = cor; x.lineWidth = 2.6; for (let i = 0; i < n; i++) { const v = .18 + i / n * .74; x.beginPath(); for (let u = .2; u <= 1; u += .02) x.lineTo(X(u), Y(v + Math.sin(u * 3) * .015)); x.setLineDash([7, 3]); x.stroke(); } x.setLineDash([]); x.globalAlpha = 1; }
+    if (k === 'xis') { const [, cor, n, q, v0, v1] = p; x.strokeStyle = cor; x.lineWidth = 2.6; x.lineCap = 'round'; for (let i = 0; i < n; i++) { const px = X(mix(.22, .97, (i + r() * .8) / n)), py = Y(mix(v0, v1, r())), a = r() * .8; x.beginPath(); for (const g of [a, a + 1.57]) { x.moveTo(px - Math.cos(g) * q, py - Math.sin(g) * q); x.lineTo(px + Math.cos(g) * q, py + Math.sin(g) * q); } x.stroke(); } } // pintas em X do salmão
     if (k === 'lateral') { x.strokeStyle = p[1]; x.lineWidth = p[2] * 1.5; x.beginPath(); for (let u = .22; u <= 1; u += .02) x.lineTo(X(u), Y(.6 - .08 * suave(.2, .8, u))); x.stroke(); }
     if (k === 'cauda') { const [, cor, u0] = p; for (let i = 0; i < 420; i++) { const u = u0 + (1 - u0) * Math.sqrt(r()), v = r(); x.strokeStyle = cor; x.globalAlpha = .25 + .6 * suave(u0, 1, u); x.lineWidth = 2 + 3 * suave(u0, 1, u); x.beginPath(); x.arc(X(u), Y(v), 8, -1.2, 1.2); x.stroke(); } x.globalAlpha = 1; }
     if (k === 'vermic') { x.strokeStyle = p[1]; x.lineWidth = 2.6; x.lineCap = 'round'; for (let i = 0; i < 130; i++) { let px = X(.06 + r() * .94), py = Y(.7 + r() * .3); x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 3; j++) { px += (r() - .5) * 22; py += (r() - .5) * 12; x.lineTo(px, py); } x.stroke(); } }
@@ -43,6 +44,8 @@ function pele(id) {
   // nadadeiras (duas linhas de baixo): membrana translúcida, raios que se dividem e borda recortada. Em cima fica a ponta
   const nad = (y0, cor, corB) => { const k = COR(cor), kb = COR(corB || cor); g = x.createLinearGradient(0, y0, 0, y0 + 56); g.addColorStop(0, kb.clone().multiplyScalar(.72).getStyle()); g.addColorStop(.22, kb.getStyle()); g.addColorStop(.6, k.clone().lerp(COR('#fff'), .16).getStyle()); g.addColorStop(1, k.clone().multiplyScalar(.8).getStyle()); x.fillStyle = g; x.fillRect(0, y0, W, 60); for (let i = 0; i < W; i += 16) { x.strokeStyle = k.clone().multiplyScalar(.42).getStyle(); x.globalAlpha = .6; x.lineWidth = 2.6; x.beginPath(); x.moveTo(i, y0 + 60); x.lineTo(i, y0 + 30); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.moveTo(i, y0 + 31); x.lineTo(i - 3.500, y0); x.moveTo(i, y0 + 31); x.lineTo(i + 3.5, y0); x.stroke(); x.strokeStyle = '#fff'; x.globalAlpha = .26; x.lineWidth = 2; x.beginPath(); x.moveTo(i + 8, y0 + 60); x.lineTo(i + 8, y0 + 6); x.stroke(); } x.globalAlpha = 1; };
   nad(200, f.nad); nad(260, f.nadB || f.nad);
+  if (f.nadPinta) { const [cor, n, q] = f.nadPinta; x.fillStyle = cor; for (let i = 0; i < n; i++) { x.beginPath(); x.ellipse((i + r()) / n * W, 212 + r() * 38, q * 6, q, 0, 0, TAU); x.fill(); } }
+  if (f.nadListra) { x.fillStyle = f.nadListra; x.globalAlpha = .6; for (const y0 of [200, 260]) for (const y of [14, 27, 40]) for (let i = 0; i < W; i += 24) x.fillRect(i, y0 + y + (i / 24 % 2) * 2.5, 25, 5); x.globalAlpha = 1; }
   if (f.filete) { x.fillStyle = f.filete; x.fillRect(0, 260, W, 7); x.fillStyle = '#1c1c1c'; x.fillRect(0, 267, W, 5); }
   if (f.nadMeio) { x.fillStyle = f.nadMeio; x.fillRect(W * .44, 200, W * .12, 60); }
   const oc = f.pinta.find(p => p[0] === 'ocelo' && p[1] > 1); if (oc) { x.fillStyle = oc[5]; x.beginPath(); x.ellipse(W * .56, 226, 60, 19, 0, 0, TAU); x.fill(); x.fillStyle = oc[4]; x.beginPath(); x.ellipse(W * .56, 226, 36, 11, 0, 0, TAU); x.fill(); }
@@ -71,10 +74,10 @@ function geoPeixe(id) {
   for (const s of [-1, 1]) {
     const u = .222, w = f.larg * (perfil(f.dorso, u) + perfil(f.ventre, u)) * .5, y = -perfil(f.ventre, u) * .34; leque(s, s * w * .92, y, z(u), f.peit * 1.18, .05, .98, .42, 9, 1, .032);
     const u2 = f.larg > .5 || f.adip ? .5 : .33, y2 = -perfil(f.ventre, u2) * .9; leque(s, s * .016, y2, z(u2), .068, .55, 1.5, .32, 6, 1, .012);
-    if (f.barbilhao === 3) for (const [L, x0, y0, dy] of [[.3, .03, .012, -.03], [.13, .022, -.02, -.07], [.1, .012, -.024, -.075]]) faixa(3, t => [s * (x0 + t * .004), y0 - t * .009, .487], t => [s * (x0 + L * .32), y0 + dy - t * .004, .487 - L * .85], 0, (a, b, w) => [mix(a[0], b[0], Math.sin(w * 1.57)), mix(a[1], b[1], w * w), mix(a[2], b[2], w)]);
+    if (f.barbilhao === 3) for (const [L, x0, y0, dy] of [[.3, .03, .012, -.03], [.13, .022, -.02, -.07], [.1, .012, -.024, -.075]]) faixa(3, t => [s * (x0 + t * .004), y0 - t * .013, .487], t => [s * (x0 + L * .32), y0 + dy - t * .004, .487 - L * .85], 0, (a, b, w) => [mix(a[0], b[0], Math.sin(w * 1.57)), mix(a[1], b[1], w * w), mix(a[2], b[2], w)]);
     else if (f.barbilhao) faixa(3, t => [s * .006, -.004, .5 - t * .004], f.barbilhao === 2 ? t => [s * .03, -.05 + t * .004, .485] : t => [s * .02, .03 + t * .004, .58], 0);
   }
-  if (f.presas) for (const s of [-1, 1]) { const a = v(s * .012, -.004, .465, .5, .999, 3), b = v(s * .012, -.004, .452, .5, .999, 3), c = v(s * .013, .045, .462, .5, .999, 3); idx.push(a, b, c); }
+  if (f.presas) for (const s of [-1, 1]) { const a = v(s * .021, -.022, .474, .5, .385, 1.5), b = v(s * .027, -.022, .458, .5, .385, 1.5), c = v(s * .023, .026, .47, .5, .385, 1.5); idx.push(a, b, c); } // na cor clara da barriga
   const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); g.computeVertexNormals();
   // costura do anel: alisa as normais
   const N = g.attributes.normal; for (let i = 0; i <= nU; i++) { const a = i * (nA + 1), b = a + nA, n = V3(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, n.x, n.y, n.z); N.setXYZ(b, n.x, n.y, n.z); }
@@ -87,13 +90,17 @@ function olhoPeixe(f) { // íris metálica, pupila funda, anel escuro e um ponto
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return olhoCache[id] = t;
 }
 function modeloPeixe(id) {
-  const f = PEIXES[id], un = { uN: { value: 0 }, uA: { value: .05 }, uC: { value: 0 }, uB: { value: .25 + .75 * COR(f.cor[1]).getHSL({}).l } }, G = new THREE.Group();
-  const nada = s => { Object.assign(s.uniforms, un); s.vertexShader = 'uniform float uN,uA,uC;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;{float b=max(0.,.5-position.z);transformed.x+=sin(uN-b*5.)*uA*b*b*1.6+uC*(b-.45)*(b-.45);}');
-    s.fragmentShader = 'uniform float uB;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'float nv=abs(dot(normalize(vViewPosition),normal));vec3 iris=.5+.5*cos(6.283*(nv*1.15+vec3(.02,.36,.7)));outgoingLight+=(diffuseColor.rgb*.6+.1)*iris*uB*.42*smoothstep(1.,.35,nv);\n#include <opaque_fragment>'); }; // brilho furta-cor nas bordas
-  const m = new THREE.MeshStandardMaterial({ map: pele(id), vertexColors: true, roughness: .31, metalness: .24, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: pele(id), emissiveIntensity: .1 }); m.onBeforeCompile = nada; m.customProgramCacheKey = () => 'peixe';
+  const f = PEIXES[id], un = { uN: { value: 0 }, uA: { value: .05 }, uC: { value: 0 }, uB: { value: .25 + .75 * COR(f.cor[1]).getHSL({}).l }, uI: { value: f.furta ?? .12 }, uS: { value: 0 }, uP: { value: new THREE.Vector4(0, 0, 0, 1) }, uW: { value: COR('#ffffff') }, uK: { value: V3(0, 1, 0) } }, G = new THREE.Group();
+  /* uS: peixe na linha ou na mão (0 a 1). Ele é desenhado depois da água, inteiro e sólido: a parte mergulhada fica onde está na
+     tela, só que com a profundidade da superfície, e a cor da água entra conforme ela afunda. Assim nada aparece através dele. */
+  const nada = olho => s => { Object.assign(s.uniforms, un); s.vertexShader = 'uniform float uN,uA,uC,uS;uniform vec4 uP;uniform vec3 uK;varying float vAg;\n' + s.vertexShader.replace('#include <begin_vertex>', olho ? '#include <begin_vertex>' : 'vec3 transformed=position;{float b=max(0.,.5-position.z);transformed.x+=sin(uN-b*5.)*uA*b*b*1.6+uC*(b-.45)*(b-.45);}').replace('#include <project_vertex>', `#include <project_vertex>
+      vAg=1.;if(uS>0.&&cameraPosition.y>0.){vec3 w=(modelMatrix*vec4(transformed,1.)).xyz,c=cameraPosition-w;vAg=w.y;float H=.012+uK.x*1.7,q=(distance(cameraPosition,uP.xyz)-length(c))/(uP.w*.6);
+      if(w.y<H){H+=.02+.02*clamp(q,-1.,1.);vec4 t=projectionMatrix*viewMatrix*vec4(w+c*clamp((H-w.y)/max(.05,c.y),0.,.97),1.);gl_Position.z=t.z/t.w*gl_Position.w;}}`);
+    s.fragmentShader = 'uniform float uB,uI,uS;uniform vec3 uW,uK;varying float vAg;\n' + s.fragmentShader.replace('#include <opaque_fragment>', (olho ? '' : 'float nv=abs(dot(normalize(vViewPosition),normal));vec3 iris=mix(vec3(.5),.5+.5*cos(6.283*(nv*1.15+vec3(.02,.36,.7))),uI);outgoingLight+=(diffuseColor.rgb*.8+.04)*iris*uB*.42*smoothstep(1.,.35,nv);\n') + 'if(uS>0.)outgoingLight=mix(outgoingLight,uW,min(.86,1.-exp(min(vAg,0.)*uK.y)));\n#include <opaque_fragment>'); }; // brilho nas bordas, furta-cor só em quem tem
+  const m = new THREE.MeshStandardMaterial({ map: pele(id), vertexColors: true, roughness: .31, metalness: .24, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: pele(id), emissiveIntensity: .1 }); m.onBeforeCompile = nada(false); m.customProgramCacheKey = () => 'peixe';
   const corpo = new THREE.Mesh(geoPeixe(id), m); corpo.castShadow = true; G.add(corpo);
   const ue = .088 + (f.boca || .08) * .12, T = perfil(f.dorso, ue), w = f.larg * (T + perfil(f.ventre, ue)) * .5 * (1 + .12 * suave(.3, .05, ue)), R = .0205 * (f.olho || 1), y = T * (f.olhoY || .34), sn = (y / T) ** (1 / .92), cs = Math.sqrt(1 - sn * sn), xo = w * cs ** .85, inc = Math.atan2(sn / T, cs / w); // o olho assenta na superfície do corpo, inclinado como ela
-  const mi = new THREE.MeshStandardMaterial({ map: olhoPeixe(f), roughness: .12, emissive: '#ffffff', emissiveMap: olhoPeixe(f), emissiveIntensity: .16 }); mi.transparent = m.transparent = true; m.forceSinglePass = true; // sem isto o three desenha cada peixe duas vezes
+  const mi = new THREE.MeshStandardMaterial({ map: olhoPeixe(f), roughness: .12, emissive: '#ffffff', emissiveMap: olhoPeixe(f), emissiveIntensity: .16 }); mi.onBeforeCompile = nada(true); mi.customProgramCacheKey = () => 'olho'; mi.transparent = m.transparent = true; m.forceSinglePass = true; // sem isto o three desenha cada peixe duas vezes
   for (const s of [-1, 1]) { const o = new THREE.Mesh(olhoGeo, mi); o.position.set(s * xo * .985, y, .5 - ue * CORPO); o.rotation.set(0, s * -.14, s * inc * .8); o.scale.set(s * R * .9, R, R); G.add(o); }
   G.userData = { un, corpo, mats: [m, mi], libera() { m.dispose(); mi.dispose(); this.vu?.material.dispose(); this.so?.material.dispose(); } };
   return G;
@@ -102,7 +109,7 @@ function modeloPeixe(id) {
    então ele aparece no lugar certo da tela em qualquer água, ondula com ela e nunca passa na frente do pescador. */
 const sombraGeo = new THREE.PlaneGeometry(1, 1); sombraGeo.rotateX(-Math.PI / 2);
 function vultoPeixe(G, id, mundo) {
-  const ud = G.userData, un = ud.un, L = mundo.L; un.uF = { value: 1 }; un.uV = { value: 1 };
+  const ud = G.userData, un = ud.un, L = mundo.L; un.uW.value.copy(COR(L.agua.funda)).lerp(COR(L.agua.rasa), .35).multiplyScalar(.8); un.uK.value.set(L.agua.onda, .9 + L.agua.turva * .6, 0); un.uF = { value: 1 }; un.uV = { value: 1 };
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...un, map: { value: pele(id) }, uT: mundo.U.uT, uO: { value: L.agua.onda }, esc: { value: COR(L.agua.funda).multiplyScalar(.42) }, pol: mundo.uA.pol },
     vertexShader: `uniform float uN,uA,uC,uT,uO;varying vec2 vU;varying float vP,vD,vG;
@@ -221,8 +228,10 @@ class Peixe {
     this.pose(dt); this.g.position.copy(this.p); this.agua();
   }
   agua(chao) { // vulto, sombra no fundo e aparecimento gradual
-    const ud = this.g.userData, un = ud.un, f = chao ?? this.m.alt(this.p.x, this.p.z), h = Math.max(0, this.p.y - f), s = this.so, seco = this.est === 'foto' && this.p.y > -.02, a = this.surge; un.uF.value = a; ud.vu.visible = !seco && a > 0; const fora = seco || this.p.y > -.03; if (fora !== ud.fora) { ud.fora = fora; ud.corpo.castShadow = fora; this.g.children.forEach(o => o !== ud.vu && o.layers.set(fora ? 0 : SEM_REFLEXO)); }
-    for (const m of ud.mats) m.opacity = a;
+    const ud = this.g.userData, un = ud.un, f = chao ?? this.m.alt(this.p.x, this.p.z), h = Math.max(0, this.p.y - f), s = this.so, seco = this.est === 'foto' && this.p.y > -.02, T = this.j.T, dt = lim(T - (this.tA ?? T), 0, .1); this.tA = T;
+    const pego = this.est === 'fisgado' || this.est === 'foto'; if (pego) this.surge = Math.min(1, this.surge + dt * 3); this.solido = lim((this.solido || 0) + (pego ? dt * 4 : -dt * 1.4), 0, 1); const a = this.surge, q = seco ? 1 : this.solido, sol = q > 0; un.uS.value = q; if (sol) un.uP.value.set(this.p.x, this.p.y, this.p.z, this.g.scale.x);
+    un.uF.value = a * (1 - q); ud.vu.visible = !seco && a > 0 && q < 1; const fora = seco || this.p.y > -.03; if (fora !== ud.fora) { ud.fora = fora; ud.corpo.castShadow = fora; this.g.children.forEach(o => o !== ud.vu && o.layers.set(fora ? 0 : SEM_REFLEXO)); } if (sol !== ud.sol) { ud.sol = sol; this.g.children.forEach(o => { if (o !== ud.vu) o.renderOrder = sol ? 2.5 : 0; }); }
+    for (const m of ud.mats) m.opacity = sol ? a * q : a;
     s.visible = !seco && f < -.1 && f > -2.6; if (s.visible) { const S = this.m.sol, x = this.p.x - S.x / Math.max(.35, S.y) * h * .6, z = this.p.z - S.z / Math.max(.35, S.y) * h * .6; s.position.set(x, this.m.alt(x, z) + .035, z); s.rotation.y = this.rumo; s.scale.set(this.esc * s.larg * (1 + h * .35), 1, this.esc * 1.02 * (1 + h * .12)); s.material.uniforms.a.value = .5 * a * lim(1.15 - h * .5, .2, 1); }
   }
   pose(dt, ritmo = 1) { const u = this.g.userData.un, v = this.vel || 0; this.fase += dt * (3 + v * 6) * ritmo / Math.sqrt(this.esc + .3); u.uN.value = this.fase; u.uA.value = .13 + Math.min(.34, v * .13); u.uC.value = this.curva * .5; }
