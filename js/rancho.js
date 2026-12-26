@@ -240,19 +240,10 @@ const RANCHO_GENTE = [
   { modo: 'crianca', x: 17, z: 82, rumo: 2 }, { modo: 'crianca', x: 21, z: 86, rumo: -1 }, { modo: 'crianca', x: 24, z: 32.4, rumo: Math.PI / 2 },
 ];
 
-/* visita aos bichos: entra na classe Jogo */
+/* nome da água onde se está: entra na classe Jogo */
 const VISITA = {
-  get bichoPerto() { const f = this.mundo?.foz; return !this.demo && this.est === 'andar' && !this.barco?.dentro && f?.bichos ? f.bichos.perto(this.pescador.p) : null; },
-  carinho() {
-    const b = this.bichoPerto; if (!b || this.T - (this.carT || -9) < 1.2) return; this.carT = this.T; const r = this.mundo.foz.bichos.carinho(b) || {}, S = this.salvo.bichos ||= {}, novo = !S[b.tipo]; S[b.tipo] = (S[b.tipo] || 0) + 1; const n = Object.keys(S).length, T = RANCHO_ESPECIES; if (r.som) this.som(r.som); navigator.vibrate?.(20);
-    this.pescador.puxao = 1; const tx = (r.texto || 'Gostou de você!').replace(/([^.!?])$/, '$1.'); this.fala(novo ? `${tx} Bicho novo: ${n} de ${T}` : tx, novo ? 'bom' : 'ok', 2.8); if (novo) setTimeout(() => this.som('bom'), 350);
-    const fe = this.salvo.feitos[this.L.id] ||= []; if (!fe[0] && n >= 8) { fe[0] = 1; this.fala('Desafio feito: amigo de oito bichos do rancho!', 'bom', 4); this.som('vitoria'); } this.salva();
-  },
-  /* botão de carinho e nome da água onde se está */
   passeio() {
-    const x = $('#tBic'), b = this.bichoPerto, v = !!b; if (x.hidden === v) x.hidden = !v; if (v) { const t = `Carinho ${b.artigo === 'a' ? 'na' : 'no'} ${b.nome}`; if (x.lastElementChild.textContent !== t) x.lastElementChild.textContent = t; }
     const f = this.mundo?.foz; if (!f?.rancho || this.demo) return; const t = f.tanqueDe(this.pescador.p); if (t === this.tqAqui) { this.tqN = 0; return; } if ((this.tqN = (this.tqN || 0) + 1) < 25) return; const antes = this.tqAqui; this.tqAqui = t; this.tqN = 0; $('#regiao').textContent = this.L.tanques[t].nome; if (antes !== undefined && this.est === 'andar') this.fala(`${this.L.tanques[t].nome}: ${this.L.tanques[t].aviso}`, 'ok', 3.4);
   },
   daqui() { const f = this.mundo?.foz; return this.L.tanques ? this.L.tanques[f?.rancho && this.pescador ? f.tanqueDe(this.pescador.p) : 0].peixes : this.L.peixes; }, // peixes da água mais perto
 };
-const RANCHO_ESPECIES = new Set(RANCHO_BICHOS.map(b => b.tipo)).size;

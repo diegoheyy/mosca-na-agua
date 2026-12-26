@@ -472,7 +472,7 @@ const LUGARES = [
     montes: [{ r: 178, alt: 26, c: '#4a7440', t: '#7d9a55', nev: .4, mata: 1 }, { r: 330, alt: 58, c: '#6f938a', t: '#9bb5aa', nev: .58, manso: 1 }],
     flora: [],
     grama: ['#769c42', '#a3b45c', 11000], capimE: .5, florE: .03, flores: ['#ffffff', '#f3d34a', '#e87ab0'], gramaMin: 1.7, vento: .7, som: 'campo', garcas: 4,
-    desafios: [['Carinho em 8 bichos diferentes', () => (JOGO.salvo.bichos ? Object.keys(JOGO.salvo.bichos).length : 0) >= 8], ['Traíra de 2 kg ou mais no meio do mato', c => c.esp === 'traira' && c.kg >= 2 && c.lugar === 'rancho'], ['Filhote de black bass na vara 3', c => c.esp === 'bass' && c.kg < .5 && c.vara === 3]],
+    desafios: [['Pacu pescado do caiaque', c => c.esp === 'pacu' && c.caiaque], ['Traíra de 2 kg ou mais no meio do mato', c => c.esp === 'traira' && c.kg >= 2 && c.lugar === 'rancho'], ['Filhote de black bass na vara 3', c => c.esp === 'bass' && c.kg < .5 && c.vara === 3]],
   },
   {
     id: 'serra', isca: 2, nome: 'Lago das Araucárias', regiao: 'Serra Catarinense', tipo: 'lago', momento: 'Amanhecer com neblina',

@@ -17,7 +17,6 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | Q / E | corrigir a linha na água |
 | Shift | correr |
 | B | subir e descer do caiaque (perto dele) |
-| X | fazer carinho no bicho mais perto (no Rancho) |
 | G | jogar ração (nos pesqueiros) |
 | F | vara, iscas, tamanho e cor |
 | Esc | pausa |

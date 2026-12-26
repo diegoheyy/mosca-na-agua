@@ -9,22 +9,23 @@
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
 <canvas id="tela" aria-label="Cenário do jogo"></canvas>
 
 <main id="menu" hidden>
-  <header>
-    <h1>Mosca n'Água</h1>
-    <p>Oito lagos, um rancho, um rio, uma foz, duas praias, 34 peixes e 24 iscas. Escolha a vara, leve a linha atrás, espere o laço abrir e pouse a isca sem barulho.</p>
-    <div class="linha">
-      <button id="bAjuda2" class="bt claro">Como arremessar</button>
-      <button id="bAlbum" class="bt claro">Álbum de peixes</button>
-      <button id="bGente" class="bt claro" aria-haspopup="dialog"><i aria-hidden="true"></i><span><small>Personagem</small><b></b></span></button>
-    </div>
-  </header>
-  <section aria-label="Escolha onde pescar"><h2>Escolha onde pescar</h2><div id="lugares"></div></section>
+  <h1>Mosca n'Água</h1>
+  <button id="bAjustes" class="bt claro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg>Ajustes</button>
+  <nav aria-label="Menu">
+    <button id="bGente" class="mi" aria-haspopup="dialog"><i aria-hidden="true"></i><span><b></b><small>Trocar personagem</small></span></button>
+    <button id="bAlbum" class="mi" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-5 9-6 13-1l4-3v8l-4-3c-4 5-10 4-13-1zM7.500 11.300v.1"/></svg><span><b>Álbum</b><small id="nAlbum"></small></span></button>
+    <button id="bAjuda2" class="mi" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span><b>Como jogar</b><small>Arremesso em 4 passos</small></span></button>
+  </nav>
+  <div id="ir">
+    <button id="bLugar" aria-haspopup="dialog"><img alt="" draggable="false"><span><b></b><small></small><small class="q"></small></span><em>Trocar</em></button>
+    <button id="bJogar" class="bt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Pescar</button>
+  </div>
 </main>
 
 <div id="hud" hidden>
@@ -45,8 +46,7 @@
   <button id="bMosca"><span id="moscaImg"></span><span class="tx"><b id="moscaNome"></b><small id="moscaTipo"></small><small class="cx">Vara e iscas <kbd class="so-mouse">F</kbd></small></span></button>
   <div id="metros"></div>
   <div id="dica"></div>
-  <button id="tCai" class="bt" hidden><kbd class="so-mouse">B</kbd><span>Caiaque</span></button>
-  <button id="tBic" class="bt" hidden><kbd class="so-mouse">X</kbd><span>Carinho</span></button>
+  <button id="tCai" class="bt" hidden><kbd class="so-mouse">B</kbd><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 14c5 5 15 5 20 0-6 1.500-14 1.500-20 0zM6 5l12 7M4.500 3.800l3 2.400M16.500 10.800l3 2.400" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Entrar no caiaque</span></button>
   <div id="ctoque"><div id="manche" aria-label="Manche"><i></i></div><div class="bs"><button id="tRun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500v.1M8 21l3-6-3-3 4-5 3 3h4M11 15l4 2v4M5 10l3-3h4"/></svg><span>Correr</span></button><button id="tCev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-2 9H6zM8 7v.1M12 4v.1M16 7v.1"/></svg><span>Cevar</span></button><button id="tCor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-12 13-12 16-3M19.5 8v6.500h-6.300"/></svg><span>Corrigir</span></button><button id="tRol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h9a7 7 0 1 0-7-7c0 4 4 6 7 3"/></svg><span id="tRolT">Roll</span></button><button id="tPux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M6 11.500l6 6 6-6M6 21h12"/></svg><span id="tPuxT">Puxar</span></button><button id="tArr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 14 8M14 8c2-6 8-5 7-1-.8 3.300-6 3-10 2.500"/></svg><span id="tArrT">Arremessar</span></button></div></div>
 </div>
 
@@ -58,10 +58,10 @@
 </section>
 
 <div id="veu" hidden></div>
-<section id="pGente" class="painel" hidden aria-label="Personagens"><header><h2>Quem vai pescar?</h2><button class="fecha bt claro">Fechar</button></header><div id="gente"></div></section>
+<section id="pGente" class="painel" hidden aria-label="Personagens"><header><h2>Quem vai pescar?</h2><button class="fecha bt claro">Voltar</button></header><div id="gente"></div></section>
 <section id="pCaixa" class="painel" hidden aria-label="Vara e iscas"><header><h2>Vara e iscas</h2><button class="fecha bt">Pronto</button></header><div id="equipo"></div><div id="moscas"></div></section>
-<section id="pAlbum" class="painel" hidden aria-label="Álbum"><header><h2>Álbum de peixes</h2><span id="albRes"></span><button class="fecha bt claro">Fechar</button></header><ul id="peixes"></ul></section>
-<section id="pAjuda" class="painel" hidden aria-label="Como arremessar"><header><h2>Como arremessar</h2><button class="fecha bt">Ir pescar</button></header>
+<section id="pAlbum" class="painel" hidden aria-label="Álbum"><header><h2>Álbum de peixes</h2><span id="albRes"></span><button class="fecha bt claro">Voltar</button></header><ul id="peixes"></ul></section>
+<section id="pAjuda" class="painel" hidden aria-label="Como jogar"><header><h2>Como jogar</h2><button class="fecha bt">Ir pescar</button></header>
   <div class="aula">
     <ol>
       <li><b>Leve atrás e segure.</b> Segure <span class="so-mouse">o clique</span><span class="so-toque">o botão Arremessar</span>. A vara para às 2 horas e a linha abre nas suas costas.</li>
@@ -70,7 +70,7 @@
       <li><b>Repita ou pouse.</b> Segure de novo quando a linha abrir à frente e ganhe metros a cada falso arremesso. Não segure: a linha atira para longe e pousa.</li>
     </ol>
     <div class="tab">
-      <h3>Movimentos</h3>
+      <details name="aj"><summary>Botões</summary>
       <dl class="teclas so-toque">
         <div><dt><kbd>Esquerda</kbd></dt><dd>toque e deslize para andar; no arremesso, muda a direção</dd></div>
         <div><dt><kbd>Direita</kbd></dt><dd>deslize no cenário para girar a câmera e mirar</dd></div>
@@ -91,43 +91,51 @@
         <div><dt><kbd>V</kbd></dt><dd>óculos polarizados, para ver os peixes</dd></div>
         <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>vara e iscas; recolher tudo</dd></div>
       </dl>
-      <h3>Pesca no visual</h3>
+      </details>
+      <details name="aj"><summary>Pesca no visual</summary>
       <p>Os peixes nadam em cardume e a etiqueta mostra qual está na mira. Quando ela fica branca, ele está ao alcance: solte e a mosca pousa à frente dele. Em cima, assusta. Chegue devagar, porque passo rápido espanta o grupo.</p>
-      <h3>Vara, tamanho e cor da isca</h3>
+      </details>
+      <details name="aj"><summary>Vara, tamanho e cor da isca</summary>
       <p>Isca grande chama peixe grande e espanta os miúdos; isca pequena faz o contrário. A vara certa tira o peixe depressa. Com vara leve demais, o grande briga muito e pode arrebentar.</p>
-      <h3>Ceva no pesqueiro</h3>
+      </details>
+      <details name="aj"><summary>Ceva no pesqueiro</summary>
       <p>Jogue um punhado de ração, espere tilápias e carpas subirem para comer e pouse a mosca Ração no meio delas.</p>
-      <h3>Fisgada e briga</h3>
+      </details>
+      <details name="aj"><summary>Fisgada e briga</summary>
       <p>Truta, tilápia, carpa, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, olhe o anel em volta do peixe: verde, recolha; vermelho, solte. Quanto mais cheio o anel, mais esticada a linha. Inclinar a vara para o lado contrário cansa o peixe mais rápido. No fim entra o passaguá.</p>
+      </details>
     </div>
   </div></section>
-<section id="pPausa" class="painel menor" hidden aria-label="Pausa"><header><h2>Pausa</h2><button id="bCont" class="bt">Continuar</button></header>
-  <h3>Desafios deste lugar</h3><ul id="listaDes" class="des"></ul>
-  <div class="linha"><button id="bMenu" class="bt claro">Trocar de lugar</button><button id="bAlbum2" class="bt claro">Álbum</button><button id="bAjuda" class="bt claro">Como arremessar</button><button id="cSom" class="bt claro liga">Som</button><button id="cMus" class="bt claro liga">Música</button><button id="cTela" class="bt claro liga" hidden>Tela cheia</button><button id="cZoo" class="bt claro liga">Zoom na isca</button><button id="cCli" class="bt claro liga">Câmera de clipe</button><button id="cLev" class="bt claro liga">Gráficos leves</button></div></section>
+<section id="pPausa" class="painel menor" hidden aria-label="Pausa"><header><h2>Pausa</h2><span id="pOnde"></span></header>
+  <div class="ps"><div><h3>Desafios <span id="nDes"></span></h3><ul id="listaDes" class="des"></ul><button id="bAlbum2" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-5 9-6 13-1l4-3v8l-4-3c-4 5-10 4-13-1zM7.500 11.300v.1"/></svg><span><b>Álbum de peixes</b></span></button></div>
+  <div class="op"><button id="bMenu" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c5-6 7-9 7-12a7 7 0 1 0-14 0c0 3 2 6 7 12zM12 9v.1"/></svg><span><b>Trocar de lugar</b></span></button><button id="bAjuda" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span><b>Como jogar</b></span></button><button id="bAjustes2" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg><span><b>Ajustes</b></span></button><button id="bSair" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span><b>Menu inicial</b></span></button><button id="bCont" class="bt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Continuar</button></div></div></section>
+<section id="pLugares" class="painel" hidden aria-label="Onde pescar"><header><h2>Onde pescar</h2><button class="fecha bt claro">Voltar</button></header><div class="lg"><div id="lugares"></div><aside id="lgDet" aria-live="polite"></aside></div></section>
+<section id="pAjustes" class="painel menor" hidden aria-label="Ajustes"><header><h2>Ajustes</h2><button class="fecha bt claro">Voltar</button></header>
+  <div class="ops"><button id="cSom" class="ch"><span><b>Som</b><small>Água, vara e peixes</small></span></button><button id="cMus" class="ch"><span><b>Música</b><small>Rock nas brigas</small></span></button><button id="cZoo" class="ch"><span><b>Zoom na isca</b><small>Chega perto quando o peixe vem</small></span></button><button id="cCli" class="ch"><span><b>Câmera de clipe</b><small>Cortes de cinema na briga</small></span></button><button id="cLev" class="ch"><span><b>Gráficos leves</b><small>Ligue se o jogo travar</small></span></button><button id="cTela" class="ch" hidden><span><b>Tela cheia</b><small>Esconde a barra do navegador</small></span></button></div></section>
 
 <div id="carrega"><b>Mosca n'Água</b><span id="carregaTxt">Montando a margem</span></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/dados.js?v=10"></script>
-<script src="js/mundo.js?v=10"></script>
-<script src="js/ponte.js?v=10"></script>
-<script src="js/foz.js?v=10"></script>
-<script src="js/rancho.js?v=10"></script>
-<script src="js/borda.js?v=10"></script>
-<script src="js/bichos.js?v=10"></script>
-<script src="js/figurantes.js?v=10"></script>
-<script src="js/peixes.js?v=10"></script>
-<script src="js/gente.js?v=10"></script>
-<script src="js/pescador.js?v=10"></script>
-<script src="js/arte.js?v=10"></script>
-<script src="js/trilha.js?v=10"></script>
-<script src="js/som.js?v=10"></script>
-<script src="js/ceva.js?v=10"></script>
-<script src="js/cenas.js?v=10"></script>
-<script src="js/clipe.js?v=10"></script>
-<script src="js/equipo.js?v=10"></script>
-<script src="js/zoom.js?v=10"></script>
-<script src="js/caiaque.js?v=10"></script>
-<script src="js/jogo.js?v=10"></script>
+<script src="js/dados.js?v=11"></script>
+<script src="js/mundo.js?v=11"></script>
+<script src="js/ponte.js?v=11"></script>
+<script src="js/foz.js?v=11"></script>
+<script src="js/rancho.js?v=11"></script>
+<script src="js/borda.js?v=11"></script>
+<script src="js/bichos.js?v=11"></script>
+<script src="js/figurantes.js?v=11"></script>
+<script src="js/peixes.js?v=11"></script>
+<script src="js/gente.js?v=11"></script>
+<script src="js/pescador.js?v=11"></script>
+<script src="js/arte.js?v=11"></script>
+<script src="js/trilha.js?v=11"></script>
+<script src="js/som.js?v=11"></script>
+<script src="js/ceva.js?v=11"></script>
+<script src="js/cenas.js?v=11"></script>
+<script src="js/clipe.js?v=11"></script>
+<script src="js/equipo.js?v=11"></script>
+<script src="js/zoom.js?v=11"></script>
+<script src="js/caiaque.js?v=11"></script>
+<script src="js/jogo.js?v=11"></script>
 </body>
 </html>

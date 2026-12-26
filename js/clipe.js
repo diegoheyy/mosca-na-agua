@@ -27,7 +27,7 @@ const CLIPE = {
   },
 
   /* ---------- roll cast: arrasta a linha, forma a barriga atrás e rola para a frente ---------- */
-  rolaIni() { if (!/agua|andar/.test(this.est) || this.batida || this.est === 'agua' && this.t < .3) return; const f = this.linha.p[NL - 1], P = this.pescador.p; this.rolaL = lim(this.linha.L, 8, 13); this.rolaDe = this.linha.L; this.haul = 0; this.falsos = 0; this.solto = false; this.estado('rolaP'); this.rolaX = lim(Math.hypot(f.x - P.x, f.z - P.z), 2, 12); this.som('puxa'); },
+  rolaIni() { if (!/agua|andar/.test(this.est) || this.batida || this.est === 'agua' && this.t < .3 || this.semAgua()) return; const f = this.linha.p[NL - 1], P = this.pescador.p; this.rolaL = lim(this.linha.L, 8, 13); this.rolaDe = this.linha.L; this.haul = 0; this.falsos = 0; this.solto = false; this.estado('rolaP'); this.rolaX = lim(Math.hypot(f.x - P.x, f.z - P.z), 2, 12); this.som('puxa'); },
   rolaSolta() { if (this.est !== 'rolaP') return; if (this.t < .42) { this.solto = true; return; } this.rolaVai(this.nota(this.t), this.t < this.Tu); },
   rolaVai(q, cedo) { const l = this.linha; if (q === 1) { l.L = Math.min(16, this.rolaL + 2.4); this.fala('Roll perfeito', 'bom'); this.som('bom'); l.flash = 1; } else if (q === .7) { l.L = Math.min(14.5, this.rolaL + 1.2); if (!this.solto) this.fala('Bom roll', 'ok'); } else { l.L = Math.max(7, this.rolaL - 1); this.fala(cedo ? 'Cedo: espere a barriga da linha formar atrás' : 'Tarde: a barriga da linha caiu', 'ruim'); } this.q = Math.max(.35, q); this.xMosca = l.dloop(this.pescador.ponta, this.dir, 1, this.pescador.p, 0); this.estado('rola'); this.som('vara'); },
 };

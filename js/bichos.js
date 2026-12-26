@@ -382,41 +382,38 @@ return () => {
 })();
 
 /* ---------- comportamento ---------- */
-/* jeito: medo (raio em que foge de quem corre), vem (vai cheirar), segue; som; textos do carinho; gesto e duração */
+/* jeito: medo (raio em que foge de quem corre), vem (vai cheirar), segue; som; gesto e duração */
 const JEITO = {
-  vaca: { nome: 'vaca', artigo: 'a', vem: 1, som: 'mugido', gesto: ['lambe', 3.4], pasta: .7, deita: .1, solido: .55, txt: ['A vaca lambeu a sua mão. Língua áspera!', 'Ela fechou os olhos de contente', 'Muuu! Quer mais carinho atrás da orelha'] },
-  bezerro: { nome: 'bezerro', artigo: 'o', vem: 1, som: 'mugidinho', gesto: ['lambe', 2.6], pasta: .5, deita: .15, solido: .32, txt: ['O bezerro tentou mamar no seu dedo', 'Que focinho molhado!', 'Ele ficou todo serelepe'] },
-  ovelha: { nome: 'ovelha', artigo: 'a', medo: 4, som: 'balido', gesto: ['encosta', 2.6], pasta: .72, deita: .08, bando: 1, txt: ['Bééé! Ela gostou do cafuné', 'A ovelha encostou a cabeça em você', 'Macia que nem travesseiro'] },
-  cabra: { nome: 'cabra', artigo: 'a', vem: 1, som: 'balidinho', gesto: ['pula', 1.7], pasta: .55, deita: .06, txt: ['A cabra deu um pulo de alegria', 'Cuidado: ela quer comer a sua camisa', 'Barbicha aprovada!'] },
-  porca: { nome: 'porca', artigo: 'a', som: 'ronco', gesto: ['tomba', 7.5], pasta: .5, tomba: .3, solido: .42, txt: ['Ela se jogou no chão pedindo coceira na barriga', 'Oinc! Barriga para cima é sinal de amizade', 'A porca suspirou de felicidade'] },
-  leitao: { nome: 'leitão', artigo: 'o', medo: 2.4, lider: 'porca', som: 'ronquinho', gesto: ['gira', 1.6], pasta: .5, txt: ['O leitão rodopiou de alegria', 'Oinc, oinc! Rabinho a mil', 'Ele quer brincar de pega-pega'] },
-  galinha: { nome: 'galinha', artigo: 'a', medo: 3, som: 'cacarejo', gesto: ['asas', 1.6], pasta: .7, txt: ['Có có có! Ela veio ver se tem milho', 'A galinha estufou as penas', 'Hoje tem ovo caipira'] },
-  galo: { nome: 'galo', artigo: 'o', medo: 1.8, som: 'galo', gesto: ['canta', 2.6], pasta: .4, txt: ['Cocoricóóó!', 'O galo cantou só para você', 'Ele manda no terreiro'] },
-  pintinho: { nome: 'pintinho', artigo: 'o', medo: 1.6, lider: 'galinha', som: 'piu', gesto: ['asas', 1.4], pasta: .55, txt: ['Piu, piu! Cabe na palma da mão', 'O pintinho piou contente', 'Que bolinha de penugem!'] },
-  cavalo: { nome: 'cavalo', artigo: 'o', vem: 1, som: 'relincho', gesto: ['nega', 2.8], pasta: .65, solido: .55, txt: ['O cavalo baixou a cabeça para o carinho', 'Ele bufou quentinho na sua mão', 'Trote amigo garantido'] },
-  ganso: { nome: 'ganso', artigo: 'o', som: 'grasnado', gesto: ['asas', 2], pasta: .5, bravo: 1, txt: ['O ganso abriu as asas: quem manda aqui é ele', 'Honk! Hoje ele está de bom humor', 'Ele deixou passar a mão. Raro!'] },
-  pato: { nome: 'pato', artigo: 'o', medo: 2.4, som: 'quaque', gesto: ['asas', 1.7], pasta: .5, txt: ['Quac! Rabinho balançando', 'O pato pediu mais um pãozinho', 'Ele te seguiria até a lagoa'] },
-  gato: { nome: 'gato', artigo: 'o', som: 'miado', gesto: ['rola', 5], pasta: 0, deita: .45, txt: ['O gato rolou no chão, ronronando', 'Miau. Pode continuar', 'Ele escolheu você'] },
-  cachorro: { nome: 'cachorro', artigo: 'o', segue: 1, som: 'latido', gesto: ['festa', 3.2], pasta: .1, deita: .3, txt: ['O caramelo pulou de alegria!', 'Melhor amigo do pescador', 'Rabo abanando a mil por hora'] },
+  vaca: { vem: 1, som: 'mugido', gesto: ['lambe', 3.4], pasta: .7, deita: .1, solido: .55 },
+  bezerro: { vem: 1, som: 'mugidinho', gesto: ['lambe', 2.6], pasta: .5, deita: .15, solido: .32 },
+  ovelha: { medo: 4, som: 'balido', gesto: ['encosta', 2.6], pasta: .72, deita: .08, bando: 1 },
+  cabra: { vem: 1, som: 'balidinho', gesto: ['pula', 1.7], pasta: .55, deita: .06 },
+  porca: { som: 'ronco', gesto: ['tomba', 7.5], pasta: .5, tomba: .3, solido: .42 },
+  leitao: { medo: 2.4, lider: 'porca', som: 'ronquinho', gesto: ['gira', 1.6], pasta: .5 },
+  galinha: { medo: 3, som: 'cacarejo', gesto: ['asas', 1.6], pasta: .7 },
+  galo: { medo: 1.8, som: 'galo', gesto: ['canta', 2.6], pasta: .4 },
+  pintinho: { medo: 1.6, lider: 'galinha', som: 'piu', gesto: ['asas', 1.4], pasta: .55 },
+  cavalo: { vem: 1, som: 'relincho', gesto: ['nega', 2.8], pasta: .65, solido: .55 },
+  ganso: { som: 'grasnado', gesto: ['asas', 2], pasta: .5, bravo: 1 },
+  pato: { medo: 2.4, som: 'quaque', gesto: ['asas', 1.7], pasta: .5 },
+  gato: { som: 'miado', gesto: ['rola', 5], pasta: 0, deita: .45 },
+  cachorro: { segue: 1, som: 'latido', gesto: ['festa', 3.2], pasta: .1, deita: .3 },
 };
 const voltaA = a => Math.atan2(Math.sin(a), Math.cos(a)), rumoA = (de, x, z) => Math.atan2(x - de.x, z - de.z);
 
 class Bichos {
   /* o: { cena, alt, obst, g_, piso?, som? }. som(nome, k): se vier, os bichos também fazem barulho sozinhos quando o pescador está por perto */
   constructor(o, lista) {
-    this.o = o; Bichos.M ||= fazBichos(); this.mat = Massa.material(o.g_, true); this.casas = new Casas(o.obst); this.l = []; this.vP = 0; this.uP = null; this.tS = 4; this.cor_ = []; this.fila = 0; const vistos = {};
+    this.o = o; Bichos.M ||= fazBichos(); this.mat = Massa.material(o.g_, true); this.casas = new Casas(o.obst); this.l = []; this.vP = 0; this.uP = null; this.tS = 4; this.quieto = 0; this.fila = 0; const vistos = {};
     for (const e of lista) {
       const M = Bichos.M[e.tipo]; if (!M) { console.warn('bicho desconhecido', e.tipo); continue; } const a = Bichos.area(e.area), nv = { vaca: 2, bezerro: 3, cavalo: 3, cabra: 3, porca: 2, leitao: 4, galinha: 5, galo: 2, pintinho: 3, ganso: 2, pato: 3, gato: 3 }[e.tipo] || 1;
       for (let i = 0; i < (e.n ?? 1); i++) {
         const k = vistos[e.tipo] = (vistos[e.tipo] ?? -1) + 1, b = new Ser(o, M, (e.op?.v ?? k) % nv, this.mat, (e.op?.esc || 1) * (.94 + Math.random() * .12)); Object.assign(b, { tipo: e.tipo, J: JEITO[e.tipo], a, raio: M.raio * b.e, est: 'para', tE: Math.random() * 5, vA: 0, yA: 0, gx: 0, gz: 0, tD: Math.random() * .3, baixa: 0, olhaK: 0, oy: 0, op_: 0, deK: 0, toK: 0, calma: Math.random() * 6, gesto: null, orelha: 0, tO: Math.random() * 4, bica: 0, raiva: 0, n: k });
-        b.info = { tipo: b.tipo, nome: b.J.nome, artigo: b.J.artigo, feito: false }; Object.defineProperty(b.info, 'b', { value: b }); let x, z, t = 0; do { [x, z] = a.sorte(); } while (t++ < 90 && !this.cabe(b, x, z, true)); if (e.op?.parado) b.fixo = 1; b.poe(x, z, e.op?.rumo ?? Math.random() * TAU); b.yA = b.yaw; if (b.J.solido) { b.ob = [x, z, b.J.solido * b.e]; b.ob.bicho = 1; o.obst.push(b.ob); } this.l.push(b);
+        let x, z, t = 0; do { [x, z] = a.sorte(); } while (t++ < 90 && !this.cabe(b, x, z, true)); if (e.op?.parado) b.fixo = 1; b.poe(x, z, e.op?.rumo ?? Math.random() * TAU); b.yA = b.yaw; if (b.J.solido) { b.ob = [x, z, b.J.solido * b.e]; b.ob.bicho = 1; o.obst.push(b.ob); } this.l.push(b);
       }
     }
     for (const b of this.l) if (b.J.lider) { const c = this.l.filter(q => q.tipo === b.J.lider).sort((p, q) => p.p.distanceToSquared(b.p) - q.p.distanceToSquared(b.p))[0]; if (c && c.p.distanceTo(b.p) < 40) { b.lider = c; b.lug = (c.seg = (c.seg || 0) + 1) - 1; b.atras = b.lug ? c.ult : c; c.ult = b; if (b.tipo === 'pintinho') b.atras = null; const a = Math.random() * TAU, d = c.raio + .3 + b.lug * .12; for (let k = 0; k < 12; k++) { const x = c.p.x + Math.sin(a + k) * d, z = c.p.z + Math.cos(a + k) * d; if (this.cabe(b, x, z, true)) { b.poe(x, z, c.yaw); break; } } } }
     lista.forEach(e => { if (e.op?.dono) this.l.filter(b => b.tipo === e.tipo).slice(-(e.n ?? 1)).forEach(b => { b.lider = b.atras = e.op.dono; b.lug = 0; b.calma = 1e9; const d = e.op.dono; b.poe(d.p.x - Math.sin(d.yaw) * .9, d.p.z - Math.cos(d.yaw) * .9, d.yaw); }); });
-    /* corações do carinho */
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.translate(32, 34); x.beginPath(); x.moveTo(0, 20); x.bezierCurveTo(-34, -4, -18, -28, 0, -12); x.bezierCurveTo(18, -28, 34, -4, 0, 20); x.fillStyle = '#e8364f'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#ffd9dd'; x.stroke(); x.beginPath(); x.ellipse(-10, -9, 4, 6, .6, 0, TAU); x.fillStyle = 'rgba(255,255,255,.75)'; x.fill();
-    const tx = o.g_(new THREE.CanvasTexture(c)); tx.colorSpace = THREE.SRGBColorSpace; for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(o.g_(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false }))); s.visible = false; s.layers.set(SEM_REFLEXO); s.renderOrder = 6; o.cena.add(s); this.cor_.push({ s, t: 9 }); }
   }
   static area(a) { // retângulo [x0, z0, x1, z1] ou círculo { x, z, r }
     if (Array.isArray(a)) { const x0 = Math.min(a[0], a[2]), x1 = Math.max(a[0], a[2]), z0 = Math.min(a[1], a[3]), z1 = Math.max(a[1], a[3]); return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, dentro: (x, z, m = 0) => x > x0 + m && x < x1 - m && z > z0 + m && z < z1 - m, sorte: () => [mix(x0, x1, Math.random()), mix(z0, z1, Math.random())] }; }
@@ -520,12 +517,9 @@ class Bichos {
       const viu = b.olho(P); b.ac += dt; if (!viu && (this.fila + i) % (b.d > 70 ? 20 : 6)) return; const d = Math.min(b.ac, .4); b.ac = 0; for (let r = d; r > 0; r -= .05) this.passo(b, Math.min(r, .05), P); b.t += d; if (viu) this.pose(b, d, P); else b.aplica();
     });
     if (this.o.som && P && (this.tS -= dt) < 0) { this.tS = 5 + Math.random() * 9; const v = this.l.filter(b => b.d < 20 && b.tipo !== 'galo'); if (v.length) { const b = v[Math.random() * v.length | 0]; this.som(b, b.J.som, b.d + 5); } }
-    for (const h of this.cor_) { if (h.t > 1.7) continue; h.t += dt; const u = h.t / 1.7; h.s.visible = u > 0 && u < 1; if (!h.s.visible) continue; h.s.position.set(h.x + Math.sin(u * 7 + h.f) * .06, h.y + u * .75, h.z); const e = h.e * suave(0, .18, u); h.s.scale.set(e, e, 1); h.s.material.opacity = 1 - suave(.6, 1, u); }
+    /* quem para perto vê a graça: o bicho mais próximo faz o gesto dele sozinho, de vez em quando */
+    this.quieto = P && this.vP < .4 ? this.quieto + dt : 0; if (this.quieto > 1.2) { let m = null, d = 2.4; for (const b of this.l) { const q = Math.hypot(b.p.x - P.x, b.p.z - P.z) - Math.min(b.raio, .6) * .6; if (q < d && !b.gesto && b.t > (b.tG || 0) && !/deita|tomba|foge|fila/.test(b.est)) { d = q; m = b; } } if (m) this.graca(m, P); }
   }
-  perto(P) { let m = null, d = 9; for (const b of this.l) { const q = Math.hypot(b.p.x - P.x, b.p.z - P.z) - Math.min(b.raio, .6) * .6; if (q < d) { d = q; m = b; } } return m && d < 2.3 ? m.info : null; }
-  carinho(i) {
-    const b = i?.b || this.l.find(q => q.info === i); if (!b) return { som: '', texto: '' }; const J = b.J, [n, T] = J.gesto; i.feito = true; b.gesto = { n, t: 0, T }; b.est = 'gesto'; b.tE = T; b.calma = 20; b.vel = 0; if (this.uP) b.yA = rumoA(b.p, this.uP.x, this.uP.z); b.txt = ((b.txt ?? Math.floor(Math.random() * 3)) + 1) % J.txt.length;
-    const h = b.mod.olho[1] * b.e + .12, z = b.mod.olho[2] * b.e; this.cor_.slice(0, 7).forEach((c, k) => { Object.assign(c, { t: -.17 * k - .05, x: b.p.x + Math.sin(b.yaw) * z * .8 + (Math.random() - .5) * .4 * (.4 + b.raio), y: b.p.y + h, z: b.p.z + Math.cos(b.yaw) * z * .8 + (Math.random() - .5) * .4 * (.4 + b.raio), f: k * 2, e: (.1 + Math.random() * .07) * (b.mod.alto < .5 ? .75 : 1.15) }); }); return { som: J.som, texto: J.txt[b.txt] };
-  }
-  remove() { this.l.forEach(b => { b.remove(); if (b.ob) { const i = this.o.obst.indexOf(b.ob); if (i >= 0) this.o.obst.splice(i, 1); } }); this.cor_.forEach(h => this.o.cena.remove(h.s)); this.l = []; this.cor_ = []; }
+  graca(b, P) { const [n, T] = b.J.gesto; b.gesto = { n, t: 0, T }; b.est = 'gesto'; b.tE = T; b.vel = 0; b.yA = rumoA(b.p, P.x, P.z); b.tG = b.t + 28 + Math.random() * 22; this.quieto = -4; this.som(b, b.J.som, 4); }
+  remove() { this.l.forEach(b => { b.remove(); if (b.ob) { const i = this.o.obst.indexOf(b.ob); if (i >= 0) this.o.obst.splice(i, 1); } }); this.l = []; }
 }
