@@ -93,10 +93,10 @@ class Pescador {
 /* ---------- linha: fita sempre virada para a câmera ---------- */
 class Fita {
   constructor(cena, n, cor, larg, min, op = 1) {
-    this.n = n; this.larg = larg; this.min = min; const g = this.geo = new THREE.BufferGeometry(), idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    this.n = n; this.larg = larg; this.min = min; this.max = .012; const g = this.geo = new THREE.BufferGeometry(), idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
     this.o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide, transparent: true, opacity: op, depthWrite: false })); this.o.frustumCulled = false; this.o.renderOrder = 3; cena.add(this.o); this.t = V3(); this.v = V3();
   }
-  desenha(p, cam, k0 = 0, k1 = p.length) { const P = this.geo.attributes.position, n = k1 - k0; for (let i = 0; i < this.n; i++) { const k = k0 + Math.min(i, n - 1), a = p[k], t = this.t.copy(p[Math.min(k1 - 1, k + 1)]).sub(p[Math.max(k0, k - 1)]), v = this.v.copy(cam.position).sub(a), d = v.length(); t.cross(v).normalize().multiplyScalar(Math.max(this.larg, d * this.min) * .5); P.setXYZ(i * 2, a.x + t.x, a.y + t.y, a.z + t.z); P.setXYZ(i * 2 + 1, a.x - t.x, a.y - t.y, a.z - t.z); } P.needsUpdate = true; }
+  desenha(p, cam, k0 = 0, k1 = p.length) { const P = this.geo.attributes.position, n = k1 - k0; for (let i = 0; i < this.n; i++) { const k = k0 + Math.min(i, n - 1), a = p[k], t = this.t.copy(p[Math.min(k1 - 1, k + 1)]).sub(p[Math.max(k0, k - 1)]), v = this.v.copy(cam.position).sub(a), d = v.length(); t.cross(v).normalize().multiplyScalar(Math.min(Math.max(this.larg, d * this.min), d * this.max) * .5); P.setXYZ(i * 2, a.x + t.x, a.y + t.y, a.z + t.z); P.setXYZ(i * 2 + 1, a.x - t.x, a.y - t.y, a.z - t.z); } P.needsUpdate = true; }
   remove(c) { c.remove(this.o); this.geo.dispose(); this.o.material.dispose(); }
 }
 
@@ -162,10 +162,11 @@ const GLSL_RENTE = `uniform float uH,uPerto;
   vec3 rente(vec3 w,float dif){vec3 r=w-cameraPosition;float D=max(length(r),.3),k=1.;if(cameraPosition.y<uH||uPerto<.5)return w;if(w.y<uH)k=(cameraPosition.y-uH)/max(.01,cameraPosition.y-w.y);return cameraPosition+r*(k-min(.3,(.22-dif*.1)/D));}`;
 const TIPO_ISCA = m => m.acao === 'estalo' ? 'popper' : m.id === 'racao' || m.id === 'pao' ? 'massa' : m.flutua ? 'seca' : m.id === 'camarao' ? 'camarao' : m.acao === 'puxar' ? 'streamer' : m.id === 'merkin' ? 'fundo' : 'ninfa';
 const PORTE = { adams: .35, caddis: .4, formiga: .4, ptail: .35, copper: .4, minhoca: .4, ovo: .45, gafanhoto: .6, racao: .6, pao: .6, charlie: .5, coquinho: 1, bugger: .7, muddler: .8, camarao: .7, merkin: .9, zonker: .8, clouser: .9, lambarizinho: .8, sapo: 1, popper: 1, andino: 1.2, sardinha: 1.2, tubo: 1.5 }; // o quanto mexe na água
+const COMP = { adams: .075, caddis: .075, formiga: .075, ptail: .07, copper: .07, minhoca: .1, ovo: .05, gafanhoto: .095, racao: .06, pao: .07, charlie: .095, coquinho: .07, bugger: .1, muddler: .1, camarao: .11, merkin: .08, zonker: .12, clouser: .12, lambarizinho: .11, sapo: .1, popper: .13, andino: .17, sardinha: .17, tubo: .26 }; // comprimento em metros no tamanho médio, um pouco maior que o real
 
 class Isca {
   constructor(mundo) {
-    this.m = mundo; const A = mundo.uA, k = A.k.value; this.f = V3(); this.ant = V3(); this.vel = V3(); this.yaw = 0; this.arf = 0; this.arfV = 0; this.yo = 0; this.yoV = 0; this.abre = 1; this.abreV = 0; this.pux = 0; this.lado = 1; this.calma = 0; this.dobra = 0; this.incha = 0; this.tam = 1; this.e = 1; this.salto = 9; this.cresce = 1; this.ping = 9; this.forca = 0; this.migT = 6; this.T = 0; this.tipo = 'seca'; this.entra = V3();
+    this.m = mundo; const A = mundo.uA, k = A.k.value; this.f = V3(); this.ant = V3(); this.vel = V3(); this.yaw = 0; this.arf = 0; this.arfV = 0; this.yo = 0; this.yoV = 0; this.abre = 1; this.abreV = 0; this.pux = 0; this.lado = 1; this.calma = 0; this.dobra = 0; this.incha = 0; this.tam = 1; this.e = 1; this.salto = 9; this.cresce = 1; this.ping = 9; this.forca = 0; this.migT = 6; this.T = 0; this.des = 0; this.desV = 0; this.c = V3(); this.tipo = 'seca'; this.entra = V3();
     const luz = { S: A.S, sc: A.sc, ceuC: A.ceuC, ne: A.ne, nd: A.nd, rasa: A.rasa, funda: A.funda, uH: this.uH = { value: 0 }, uPerto: this.uPerto = { value: 0 }, uT: A.uT };
     this.u = { ...luz, turva: { value: k.x }, uD: { value: 9 }, uF: { value: 0 }, uOnda: { value: .01 }, uAbre: { value: 1 }, uDobra: { value: 0 }, uIncha: { value: 0 } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, transparent: true, vertexShader: `${GLSL_RENTE}attribute vec3 cor,aux;uniform float uD,uF,uOnda,uAbre,uDobra,uIncha,uT;varying vec3 vC,vN,vW;varying vec2 vB;
@@ -174,8 +175,8 @@ class Isca {
       fragmentShader: `uniform vec3 S,sc,ceuC,ne,rasa,funda;uniform float turva,nd;varying vec3 vC,vN,vW;varying vec2 vB;
       void main(){vec3 N=normalize(vN),C=cameraPosition-vW;float D=length(C);vec3 V=C/D;float l=dot(N,S)*.5+.5,fr=pow(1.-min(abs(dot(N,V)),1.),3.);vec3 c=vC*(sc*(.28+.85*l*l)+ceuC*.42);c+=fr*.16*sc;
       vec3 R=reflect(-S,N);c+=vB.y*(pow(max(dot(R,V),0.),22.)*1.5*sc+ceuC*.22*max(N.y,0.));
-      float a=min(1.-exp(-vB.x*turva*1.1),.42);c=mix(c*(1.+.3*min(vB.x*3.,1.)),mix(rasa,funda,.45)*(sc*.475+.5),a);
-      c=mix(c,ne,1.-exp(-nd*nd*D*D));gl_FragColor=vec4(c,1.-.16*smoothstep(0.,.5,vB.x));}` });
+      float a=min(1.-exp(-vB.x*turva*.7),.55);c=mix(c*(1.+.3*min(vB.x*3.,1.)),mix(rasa,funda,.45)*(sc*.475+.5),a);
+      c=mix(c,ne,1.-exp(-nd*nd*D*D));gl_FragColor=vec4(c,1.-.16*smoothstep(0.,.5,vB.x)-.12*smoothstep(.6,2.4,vB.x));}` });
     this.o = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.o.frustumCulled = false; this.o.renderOrder = 4; mundo.cena.add(this.o);
     // película: sombra de contato, brilho em volta e ondinhas que nascem na isca (ou onde o líder entra na água)
     this.uf = { uH: this.uH, uPerto: this.uPerto, sc: A.sc, funda: A.funda, uS: { value: .1 }, uB: { value: 1 }, uP: { value: 1 }, uK: { value: 0 } };
@@ -194,7 +195,7 @@ class Isca {
       this.areia = COR('#cbb68c').lerp(mundo.uA.rasa.value, .45); this.agua = COR('#ffffff').lerp(mundo.uA.sc.value, .35);
     }
   }
-  troca(m, tam, cor) { this.o.geometry.dispose(); const T = new Trama(m.id, cor); MODELO_ISCA[m.id](T); const g = this.o.geometry = T.geo(); g.computeBoundingBox(); this.cresce = lim(Math.sqrt(.26 / (g.boundingBox.max.z - g.boundingBox.min.z)), .75, /racao|pao|ovo|coquinho/.test(m.id) ? 1 : 1.4); /* as miudinhas crescem mais, as gigantes e as redondas menos */ this.id = m.id; this.tipo = TIPO_ISCA(m); this.flutua = !!m.flutua; this.tam = tam; this.porte = PORTE[m.id] * tam; this.incha = 0; }
+  troca(m, tam, cor) { this.o.geometry.dispose(); const T = new Trama(m.id, cor); MODELO_ISCA[m.id](T); const g = this.o.geometry = T.geo(); g.computeBoundingBox(); this.comp = COMP[m.id]; this.larg = g.boundingBox.max.z - g.boundingBox.min.z; this.id = m.id; this.tipo = TIPO_ISCA(m); this.flutua = !!m.flutua; this.tam = tam; this.porte = PORTE[m.id] * tam; this.incha = 0; }
   gota(k, p, v, r, T) { const g = this.gs[this.iG++ % this.nG]; g.k = k; g.p.copy(p); g.v.copy(v); g.r = r; g.t = 0; g.T = T; }
   /* chamadas pelo jogo */
   puxa(d, h) { // d: para onde a linha puxa
@@ -215,17 +216,19 @@ class Isca {
     // inclinação (positivo: nariz para baixo) e balanço
     const alvo = !molha ? 0 : t === 'popper' ? -.16 : this.flutua ? (m.ondaY(f.x - Math.sin(this.yaw) * .3, f.z - Math.cos(this.yaw) * .3) - h) * 3 + Math.sin(T * 1.7) * .05 : t === 'streamer' ? .42 * cai - .16 * this.pux + .06 * Math.sin(T * 1.1) : t === 'ninfa' ? -.5 * cai - .12 + .1 * Math.sin(T * 1.3) : -.3 * cai - .14; this.arfV += ((alvo - this.arf) * 90 - this.arfV * 8) * dt; this.arf = lim(this.arf + this.arfV * dt, -.7, .7); this.yoV += (-this.yo * 120 - this.yoV * 7) * dt; this.yo = lim(this.yo + this.yoV * dt, -.03, .02);
     let dy = molha && this.flutua ? this.yo + Math.sin(T * 1.9) * .003 : 0; if (t === 'camarao' && this.salto < 1) { const s0 = this.salto; this.salto += dt / .62; const s = Math.min(1, this.salto), g = Math.max(a + .05 - f.y, 0); dy = molha ? Math.min(Math.sin(Math.PI * s) * .15 + g, Math.max(0, h - .05 - f.y)) : 0; if (s0 < 1 && this.salto >= 1 && molha) this.poeira(3); }
+    // a cada puxada ela plana para um lado, como peixinho ferido; na superfície o nariz ziguezagueia
+    { const al = molha && !this.px && (t === 'streamer' || t === 'popper') ? this.lado * (t === 'popper' ? .05 : .08) * this.tam : 0; this.desV += ((al - this.des) * 26 - this.desV * 8) * dt; this.des += this.desV * dt; } const lx = -Math.cos(Y), lz = Math.sin(Y), dx = this.px ? 0 : lx * this.des, dz = this.px ? 0 : lz * this.des; this.c.set(f.x + dx, f.y, f.z + dz);
     // pelos: grudam no corpo na puxada, abrem na pausa e respiram parados
     const mole = t === 'streamer' || t === 'popper' || t === 'camarao'; this.abreV += (((this.pux > .35 ? .45 : 1.12 + .1 * Math.sin(T * 2.1)) - this.abre) * 70 - this.abreV * 9) * dt; this.abre = lim(this.abre + this.abreV * dt, .3, 1.5); const U = this.u; U.uAbre.value = mole && molha ? this.abre : molha ? mix(1, this.abre, .3) : .7; U.uF.value += dt * (3 + Math.min(anda, 2) * 6 + this.pux * 9 + (t === 'camarao' ? 7 : 0)); U.uOnda.value = molha ? .011 + .011 * Math.min(1, anda) + (this.id === 'minhoca' ? .012 : 0) : .004;
     this.dobra = mix(this.dobra, !molha ? .5 : t === 'camarao' ? 1.5 * Math.max(0, 1 - this.salto * 2.2) : t === 'streamer' ? .9 * cl : 0, Math.min(1, dt * 11)); U.uDobra.value = this.dobra; if (t === 'massa') { this.incha = naAgua && molha ? Math.min(1, this.incha + dt / 26) : 0; U.uIncha.value = this.incha * .014; if (naAgua && molha && (this.migT -= dt) < 0) { this.migT = 1.1 + Math.random() * 1.6 * (1.4 - this.incha); const r = Math.random() * TAU; this.gota(2, V3(f.x + Math.cos(r) * .05 * this.e - Math.sin(this.yaw) * .05 * this.e, h + .008, f.z + Math.sin(r) * .05 * this.e - Math.cos(this.yaw) * .05 * this.e), V3(Math.cos(r) * .03, 0, Math.sin(r) * .03), (.011 + Math.random() * .009) * this.e, 4 + Math.random() * 3); } } else U.uIncha.value = 0;
-    // tamanho: cresce um pouco com a distância, para dar para reconhecer de longe; no zoom volta quase ao natural
-    const D = cam.position.distanceTo(f), g = D * Math.tan(cam.fov / 114.6), alvoE = !molha ? lim(D * .075, .55, 1.5) : lim(1.98 * Math.pow(g / 1.6, .23), 1.7, 3.5) * this.cresce; this.e = dt ? mix(this.e, alvoE, 1 - Math.exp(-dt * 6)) : this.e; const E = this.e * this.tam, o = this.o; const px = this.px, raso = t === 'camarao' || t === 'fundo' ? .85 : .6, ve = y => px || !molha || y > h - .05 ? y : h - .05 - (h - .05 - y) * raso; /* a água faz tudo parecer mais raso */ o.position.set(f.x, ve(f.y + dy), f.z); o.rotation.set(this.arf, this.yaw, molha && t === 'fundo' ? .3 * cai : 0, 'YXZ'); o.scale.setScalar(E); if (px) { const c = this.o.geometry.boundingBox, k = Math.min(E, .15 * px.g.scale.x / Math.max(.02, c.max.z - c.min.z)); o.position.copy(f); o.quaternion.copy(px.g.quaternion); o.scale.set(k, k, k * .55); } /* na boca: do tamanho do peixe, só com a cabeça de fora */ U.uD.value = D; if (px) dy = 0; if (molha && !this.flutua) o.layers.set(SEM_REFLEXO); else o.layers.set(0);
+    // tamanho de isca de verdade; só não some de longe: há um mínimo na tela, maior para as iscas maiores
+    const D = cam.position.distanceTo(f), g = this.g = D * Math.tan(cam.fov / 114.6), alvoE = Math.max(this.comp, g * (.017 + this.comp * .05) * mix(.85, 1, this.tam / 1.45)) / this.larg; this.e = dt ? mix(this.e, alvoE, 1 - Math.exp(-dt * 6)) : this.e; const E = this.e * this.tam, o = this.o; const px = this.px, raso = t === 'camarao' || t === 'fundo' ? .85 : .6, ve = y => px || !molha || y > h - .05 ? y : h - .05 - (h - .05 - y) * raso; /* a água faz tudo parecer mais raso */ o.position.set(f.x + dx, ve(f.y + dy), f.z + dz); o.rotation.set(this.arf, this.yaw, molha && t === 'fundo' ? .3 * cai : 0, 'YXZ'); o.scale.setScalar(E); if (px) { const c = this.o.geometry.boundingBox, k = Math.min(E, .15 * px.g.scale.x / Math.max(.02, c.max.z - c.min.z)); o.position.copy(f); o.quaternion.copy(px.g.quaternion); o.scale.set(k, k, k * .55); } /* na boca: do tamanho do peixe, só com a cabeça de fora */ U.uD.value = D; if (px) dy = 0; if (molha && !this.flutua) o.layers.set(SEM_REFLEXO); else o.layers.set(0);
     // líder: desce em diagonal da superfície até a isca. entra: onde ele fura a água
-    const N = L.length, c = n + 1 - N, y0 = p[c].y, en = this.entra; for (let i = 0; i < N; i++) { const s = i / (N - 1); L[i].copy(p[c + i]); if (molha && !this.flutua) L[i].y = mix(L[i].y, mix(y0, f.y, Math.pow(s, 1.15)), .85); if (dy) L[i].y += dy * Math.max(0, (i - 8) / 5); L[i].y = ve(L[i].y); }
-    en.copy(f); if (molha && !this.flutua) for (let i = N - 1; i > 0; i--) if (L[i - 1].y > h - .03) { en.lerpVectors(L[i], L[i - 1], lim((h - .02 - L[i].y) / Math.max(.01, L[i - 1].y - L[i].y), 0, 1)); break; } this.agua_(cam, dt, naAgua && molha && !px, h, a, E); return h;
+    const N = L.length, en = this.entra; let c = n + 1 - N; if (molha && !this.flutua) while (c > 1 && p[c].y < h - .04) c--; /* começa onde a linha fura a água */ const y0 = p[c].y; for (let i = 0; i < N; i++) { const s = i / (N - 1), w = c + (n - c) * s, w0 = Math.min(n - 1, Math.floor(w)); L[i].lerpVectors(p[w0], p[w0 + 1], w - w0); if (molha && !this.flutua) { L[i].y = mix(L[i].y, mix(y0, f.y, Math.pow(s, 1.15)), .85); L[i].x = mix(L[i].x, mix(p[c].x, f.x, s), .75); L[i].z = mix(L[i].z, mix(p[c].z, f.z, s), .75); } { const k = Math.max(0, (i - 8) / 5); L[i].y += dy * k; L[i].x += dx * k; L[i].z += dz * k; } L[i].y = ve(L[i].y); }
+    en.copy(f); if (molha && !this.flutua) en.copy(p[c]); if (molha && !this.flutua) for (let i = N - 1; i > 0; i--) if (L[i - 1].y > h - .03) { en.lerpVectors(L[i], L[i - 1], lim((h - .02 - L[i].y) / Math.max(.01, L[i - 1].y - L[i].y), 0, 1)); break; } this.agua_(cam, dt, naAgua && molha && !px, h, a, E); return h;
   }
   agua_(cam, dt, on, h, a, E) {
-    const F = this.filme, u = this.uf, b = this.flutua, en = this.entra, S = on ? E * lim(.055 + this.porte / this.tam * .028, .06, .1) : .1, x = b ? this.f.x - Math.sin(this.yaw) * .06 * E : en.x, z = b ? this.f.z - Math.cos(this.yaw) * .06 * E : en.z; this.ping += dt / 2; if (on && b && this.ping > 1.9) this.bate(.15); F.visible = on; if (on) { F.position.set(x, h + .012, z); F.scale.setScalar(S * 7); u.uS.value = b ? S : S * .6; u.uB.value = b ? 1 : .35; u.uP.value = this.ping; u.uK.value = this.forca; }
+    const F = this.filme, u = this.uf, b = this.flutua, en = this.entra, S = on ? Math.max(E * lim(.055 + this.porte / this.tam * .028, .06, .1), this.g * .012) : .1, x = b ? this.c.x - Math.sin(this.yaw) * .06 * E : en.x, z = b ? this.c.z - Math.cos(this.yaw) * .06 * E : en.z; this.ping += dt / 2; if (on && b && this.ping > 1.9) this.bate(.15); F.visible = on; if (on) { F.position.set(x, h + .012, z); F.scale.setScalar(S * 7); u.uS.value = b ? S : S * .6; u.uB.value = b ? 1 : .35; u.uP.value = this.ping; u.uK.value = this.forca; }
     const so = this.somb, pf = h - a; so.visible = on && pf < 2.2 && !b; if (so.visible) { const c = this.m.sol, k = Math.max(0, this.f.y - a) / Math.max(.35, c.y); so.position.set(this.f.x - c.x * k, a + .03, this.f.z - c.z * k); so.scale.set(.1 * E, 1, .1 * E); so.material.uniforms.a.value = .5 * suave(2.2, .3, pf); }
     // esteira
     const H = this.hist, v = Math.hypot(this.vel.x, this.vel.z), raso = b || h - this.f.y < .32; this.hT = (this.hT || 0) + dt; for (const q of H) q.t += dt; if (this.hT > .06) { this.hT = 0; const u0 = H.pop(); u0.x = x; u0.z = z; u0.t = 0; u0.f = on && raso ? lim((v - .22) / .8, 0, 1) * (b ? .5 : .28) : 0; u0.nx = v > .05 ? -this.vel.z / v : 0; u0.nz = v > .05 ? this.vel.x / v : 0; H.unshift(u0); }
@@ -241,7 +244,7 @@ class Linha {
   constructor(mundo) {
     this.m = mundo; this.p = Array.from({ length: NL }, () => V3()); this.v = Array.from({ length: NL }, () => V3()); this.L = 3; this.fita = new Fita(mundo.cena, NL, COR_LINHA, .013, .0024); this.lider = new Fita(mundo.cena, 14, '#ffffff', .004, .0014, .8); this.fio = new Fita(mundo.cena, 8, COR_LINHA, .008, .0014);
     this.arrasto = 0; this.falta = 0; this.vP = 0; this.ritmo = 1.5; this.fundoMosca = 0; this.sobe = 0; // falta: linha que a mão ainda vai puxar; vP: velocidade da puxada; sobe: quanto a isca afundada ainda sobe na puxada
-    this.tomba = 0; this.lat = V3(1, 0, 0); this.forma = null; this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
+    this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
     this.isca = new Isca(mundo); this.mosca = this.isca.o; this.anel = this.isca.filme; this.pl = Array.from({ length: 14 }, () => V3()); // pl: líder como aparece na tela
   }
   troca(m, tam = 1, cor = 0) { this.isca.troca(m, [.72, 1, 1.45][tam], cor); }
@@ -252,7 +255,7 @@ class Linha {
     for (let i = 1; i < NL; i++) {
       const s = L * i / (NL - 1); let x, y; const n0 = Math.max(0, n - cheio * .5);
       if (s <= n0) { x = s; y = -Math.sin(Math.PI * Math.min(1, s / Math.max(n0, .1))) * r * .35; } else if (s <= n0 + cheio) { const a = (s - n0) / Math.max(cheio, .001) * Math.PI; x = n0 + Math.sin(a) * r * 1.35; y = r * (1 - Math.cos(a)); } else { const w = s - n0 - cheio; x = n0 - w; y = 2 * r + Math.sin(Math.min(1, w / Math.max(1, L - n)) * Math.PI) * r * .3; }
-      const g = queda * (s / L) ** 1.6 * 3.4; q.copy(ponta).addScaledVector(u, x); if (this.tomba) { q.addScaledVector(this.lat, y * Math.sin(this.tomba)); y *= Math.cos(this.tomba); } q.y += y + x * decl - g; if (this.forma) this.forma(q, s / L); const c = Math.max(this.m.alt(q.x, q.z), 0) + .03; if (q.y < c) q.y = c;
+      const g = queda * (s / L) ** 1.6 * 3.4; q.copy(ponta).addScaledVector(u, x); q.y += y + x * decl - g; const c = Math.max(this.m.alt(q.x, q.z), 0) + .03; if (q.y < c) q.y = c;
       const f = 1 - Math.exp(-dt * k * mix(2.2, .8, s / L)); this.v[i].copy(this.p[i]); this.p[i].lerp(q, f); this.v[i].sub(this.p[i]).multiplyScalar(-1 / Math.max(dt, .001));
     }
     this.p[0].copy(ponta); this.v[0].set(0, 0, 0); this.limita(2);
@@ -270,15 +273,15 @@ class Linha {
   limita(n) { const d = this.L / (NL - 1), t = V3(); for (let k = 0; k < n; k++) for (let i = 1; i < NL; i++) { t.copy(this.p[i]).sub(this.p[i - 1]); const l = t.length(); if (l > d) this.p[i].copy(this.p[i - 1]).addScaledVector(t, d / l); } }
   /* linha solta: cai, boia, deriva com o vento e é arrastada pela ponta da vara */
   solta(ponta, dt, vento, mosca) {
-    const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, m = this.m;
+    const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, m = this.m, sB = 1 - lim((1.2 - this.fundoMosca) / Math.max(4, this.L), .2, .5); // quanto mais funda a isca, mais linha desce com ela
     for (let k = 0; k < n; k++) {
       if (this.falta > 0) { const q = Math.min(this.falta, this.vP * h); this.falta -= q; this.L -= q; if (this.falta < 1e-4) this.falta = 0; }
-      if (this.sobe > 0) { const q = Math.min(this.sobe, h * .55); this.sobe -= q; this.fundoMosca = Math.min(-.12, this.fundoMosca + q); }
+      if (this.sobe > 0) { const q = Math.min(this.sobe, h * .6); this.sobe -= q; this.fundoMosca = Math.min(-.12, this.fundoMosca + q); }
       this.p[0].copy(ponta); const ant = this.ant ||= this.p.map(() => V3()), cor = this.cor ||= this.p.map(() => V3());
       for (let i = 1; i < NL; i++) {
         ant[i].copy(this.p[i]); cor[i].set(0, 0, 0);
         const p = this.p[i], v = this.v[i], s = i / (NL - 1), a = m.alt(p.x, p.z), ag = a < 0 ? m.ondaY(p.x, p.z) + .015 : a + .02, seco = a >= 0; let nivel = ag;
-        if (mosca && !mosca.flutua && !seco) { const q = suave(.8, 1, s); nivel = mix(ag, Math.max(a + .06, this.fundoMosca), q); }
+        if (mosca && !mosca.flutua && !seco) { const q = suave(sB, 1, s); nivel = mix(ag, Math.max(a + .06, this.fundoMosca), q); }
         v.y -= 9 * h; const boia = p.y <= nivel + .02;
         if (boia) { const at = Math.exp(-h * (seco ? 14 : 7)); v.x *= at; v.z *= at; if (!seco) { const w = .25 + .75 * Math.sin(Math.PI * s); v.x += vento.x * w * h * 7 * .3; v.z += vento.z * w * h * 7 * .3; } p.y = mix(p.y, nivel, Math.min(1, h * 9)); v.y = 0; } else v.multiplyScalar(Math.exp(-h * (this.L < 3 ? 6 : 2.6)));
         const vm = v.length(); if (vm > 14) v.multiplyScalar(14 / vm); this.v[i].copy(v); p.addScaledVector(v, h); if (p.y < nivel - .02) p.y = nivel - .02;

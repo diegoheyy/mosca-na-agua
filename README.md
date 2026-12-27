@@ -31,7 +31,7 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 
 **São Chico:** na Barra de São Chico dá para andar no gramado e em cima das pedras, e chegar aos bancos de areia a pé ou de caiaque.
 
-**Manobras:** com a linha atrás, `W` faz a Torre (passa por cima das árvores) e `A` ou `D` a Lateral (rente à água). Com a linha no ar, `W` faz o Paraquedas, `A` ou `D` a Curva e `S` a Serpente. No celular, deslize o dedo no botão Arremessar ou no cenário. Cada manobra diferente aumenta o multiplicador da sequência, do arremesso até o peixe na mão. Barra cheia: o próximo gesto no ar vira especial.
+**Fundura:** cada peixe vive e come numa altura da água. A etiqueta diz se ele está na superfície, a meia água ou no fundo, e o jogo mostra a quantos metros a isca está. Toque em Puxar para trabalhar a isca; segure para recolher.
 
 **Fisgadas:** de vara, a linha sai inteira da água e o peixe sacode ou salta na hora; de linha, é um tranco seco e ele dispara. Cada espécie pede uma delas.
 

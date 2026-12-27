@@ -27,7 +27,7 @@ class Som {
     if (!this.c || !this.liga) return;
     const S = {
       vara: () => this.sopro(500, 1700, .34, .3 * k), laco: () => this.sopro(1500, 600, .3, .09 * k, 2), estalo: () => { this.sopro(3000, 5200, .07, .7, .7); this.sopro(900, 300, .12, .3); },
-      molho: () => { const f = 587.33 * 2 ** ([0, 3, 5, 7, 10, 12, 15, 17, 19][Math.min(k, 9) - 1 | 0] / 12); this.tom(f, .16, .07, 'triangle'); this.tom(f * 2, .22, .035, 'sine', f * 2, .05); }, especial: () => { [0, 7, 12, 19].forEach((s, i) => this.tom(293.66 * 2 ** (s / 12), .34, .09, 'sawtooth', undefined, i * .055)); this.sopro(500, 5200, .6, .3, .9); },
+      laco1: () => { const f = 587.33 * 2 ** ([0, 3, 5, 7, 10, 12, 15, 17, 19][Math.min(k, 9) - 1 | 0] / 12); this.tom(f, .16, .07, 'triangle'); this.tom(f * 2, .22, .035, 'sine', f * 2, .05); },
       fisgaV: () => { this.sopro(420, 3600, .34, .55, .9); this.tom(300, .34, .17, 'triangle', 940); this.tom(1500, .3, .05, 'sine', 2300, .08); }, fisgaL: () => { this.tom(120, .3, .55, 'sine', 42); this.sopro(2600, 700, .16, .5, .8); for (let i = 0; i < 7; i++) this.tom(1900 - i * 90, .018, .05, 'square', 1200, .05 + i * .016); },
       pousa: () => { this.tom(520, .09, .05 * k, 'sine', 260); this.sopro(1800, 900, .12, .06 * k); }, tapa: () => this.sopro(1300, 260, .4, .45, .6), puxa: () => { this.sopro(700, 420, .12, .1); }, pop: () => { this.tom(180, .13, .4, 'sine', 70); this.sopro(700, 220, .22, .4, .7); },
       sobe: () => { this.tom(320, .11, .07 * k, 'sine', 700); this.sopro(900, 500, .16, .05 * k); }, bate: () => { this.sopro(1100, 260, .4, .5, .6); this.tom(880, .12, .16, 'triangle', 1320); this.tom(1320, .2, .16, 'triangle', 1320, .1); }, fisga: () => { this.sopro(400, 2200, .25, .4); this.tom(330, .3, .16, 'triangle', 660); },

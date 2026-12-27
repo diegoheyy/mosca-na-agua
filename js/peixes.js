@@ -192,7 +192,7 @@ function vultoPeixe(G, id, mundo) {
       w.x+=sin(w.z*5.+uT*2.3)*.014*(1.+uO*8.);w.z+=sin(w.x*4.3-uT*1.9)*.014*(1.+uO*8.);vec3 c=cameraPosition-w;float H=.03+uO*1.7,k=clamp((H-w.y)/max(.05,c.y),0.,.97);w+=c*k;vD=distance(cameraPosition,w);vG=normalize(c).y;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: `uniform sampler2D map;uniform float uF,uV,pol;uniform vec3 esc;varying vec2 vU;varying float vP,vD,vG;
       void main(){if(vP>.02||(vU.y>.315&&!gl_FrontFacing))discard;vec3 c=mix(esc,texture2D(map,vU).rgb*vec3(.5,.62,.6),.34*exp(vP*.7));
-      float a=.74*exp(vP*.42)*mix(.42,1.,smoothstep(.04,.24,vG+pol*.1))*(1.-smoothstep(26.,44.,vD));gl_FragColor=vec4(c,a*uF*uV);}`,
+      float a=.74*exp(vP*${(.4 + L.agua.turva * .7).toFixed(2)})*mix(.42,1.,smoothstep(.04,.24,vG+pol*.1))*(1.-smoothstep(26.,44.,vD));gl_FragColor=vec4(c,a*uF*uV);}`,
   });
   const v = ud.vu = new THREE.Mesh(geoPeixe(id, true), m); v.renderOrder = 3; v.layers.set(SEM_REFLEXO); G.add(v);
   const so = ud.so = new THREE.Mesh(sombraGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float a;void main(){float r=length(vec2(u.x*(1.25+.5*u.y),u.y));gl_FragColor=vec4(.02,.07,.08,a*smoothstep(1.,.25,r));}' }));
@@ -202,7 +202,13 @@ const comprimento = (id, kg) => Math.cbrt(kg * 1e5 / PEIXES[id].k); // cm
 
 /* ---------- comportamento ---------- */
 const JUNTOS = { lambari: 4, arcoiris: 3, bass: 1, traira: 1, marrom: 2, fontinalis: 2, salmao: 2, borboleta: 3, acu: 2, aruana: 2, cachorra: 1, piraputanga: 4, dourado: 3, pacu: 3, piranha: 4, tilapia: 5, carpa: 3, douradao: 2, ubarana: 3, permit: 2, tarpon: 2, flecha: 2, anchova: 5, peva: 2, xareu: 3, olhete: 2, perca: 3, pirarucu: 1, pintado: 2, barracuda: 2, galo: 4, tambacu: 3, carpacapim: 2, bagre: 3 };
-const FUNDO = /ubarana|permit|traira|pacu|peva|carpa|pintado|bagre/, FOCINHA = /ubarana|permit/;
+/* onde cada peixe vive e come. [altura na água: 0 superfície, 1 fundo | quantos metros sobe para pegar a isca | parte do tempo em que o cardume come em cima] */
+const NIVEL = {
+  arcoiris: [.45, 1.6, .35], bass: [.6, 1.4, .2], lambari: [.14, 1.4, .9], traira: [.95, 1, .2], marrom: [.85, .9, .15], fontinalis: [.55, 1.4, .3], salmao: [.65, .8, .1], perca: [.96, .4, 0],
+  acu: [.55, 1.5, .2], borboleta: [.45, 1.6, .3], aruana: [.05, 1, 1], cachorra: [.6, .6, 0], pirarucu: [.5, 1.3, .3], piraputanga: [.22, 1.7, .6], dourado: [.42, 1.2, .25], douradao: [.5, 1.2, .2],
+  pacu: [.72, 1.3, .2], piranha: [.6, .7, 0], pintado: [1, .4, 0], carpa: [.94, .5, .08], tilapia: [.6, .9, .2], tambacu: [.6, 1, .15], carpacapim: [.35, 1, .3], bagre: [1, .4, 0],
+  ubarana: [1, .3, 0], permit: [.92, .4, 0], tarpon: [.35, 1.6, .3], barracuda: [.2, 1.4, .6], flecha: [.6, 1.3, .15], peva: [.85, .8, .05], anchova: [.35, 1.7, .4], xareu: [.55, 1.5, .2], olhete: [.55, 1.4, .15], galo: [.6, .5, 0],
+}, FUNDURA = 2.6, BEIRA = /traira/, FOCINHA = /ubarana|permit/;
 const LONGE = 7.5; // distância que os peixes guardam do pescador
 const volta = a => ((a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 
@@ -215,7 +221,7 @@ class Cardume {
   entra(p, rapido) { p.car = this; this.lugarNaFila(p, this.px.length); this.px.push(p); if (!rapido) { this.vaga(p, p.p); p.rumo = this.rumo; p.surge = 0; } }
   sai(p) { this.px = this.px.filter(x => x !== p); }
   get raso() { return .5 + Math.max(.3, ...this.px.map(p => p.esc)) * .16; } // água mínima para o grupo
-  fundoOk(x, z) { return this.m.alt(x, z) < -this.raso && this.m.S(x, z) > (this.barco ? -999 : -46) && this.m.borda.fim(x, z) > 2.5 && (this.tq === undefined || this.m.foz.tanque(x, z) === this.tq && (!this.brejo || this.m.foz.brejo(x, z))); }
+  fundoOk(x, z) { const h = this.m.alt(x, z); return h < -this.raso && (h > -2 || this.tq !== undefined || this.barco || !BEIRA.test(this.id)) && this.m.S(x, z) > (this.barco ? -999 : -46) && this.m.borda.fim(x, z) > 2.5 && (this.tq === undefined || this.m.foz.tanque(x, z) === this.tq && (!this.brejo || this.m.foz.brejo(x, z))); }
   mesmaTurma(c) { if (this.tq === undefined) return true; const P = this.j.pescador.p; return c.tq === this.tq && c.brejo === this.brejo && Math.hypot(c.c.x - P.x, c.c.z - P.z) < 26; } // no rancho cada água conta os seus, e só os que estão perto de fato
   get longeDele() { return this.tq !== undefined && this.m.foz.tanqueDe(this.j.pescador.p) !== this.tq; } // o pescador está noutra água
   vaga(p, o) { const s = Math.sin(this.rumo), c = Math.cos(this.rumo), T = this.j.T, lx = p.lx + Math.sin(T * .31 + p.k) * .22, lz = p.lz + Math.sin(T * .23 + p.k * 2) * .3; return o.set(this.c.x + s * lz + c * lx, 0, this.c.z + c * lz - s * lx); }
@@ -251,7 +257,7 @@ class Cardume {
   chama(p) { this.pressa = 1; this.alvo.set(p.x, 0, p.z); this.t = 16; this.perto = true; } // passa perto da mosca
   foge(o) { const d = Math.atan2(this.c.x - o.x, this.c.z - o.z); this.rumo = d; this.pressa = 0; this.perto = false; this.susto = 5; for (let k = 16; k > 2; k -= 2) for (const g of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const x = this.c.x + Math.sin(d + g) * k, z = this.c.z + Math.cos(d + g) * k; if (this.fundoOk(x, z)) { this.alvo.set(x, 0, z); this.t = 9; return; } } }
   atualiza(dt) {
-    const j = this.j, m = this.m, q = j.pescador.p, c = this.c; this.t -= dt; this.susto = Math.max(0, (this.susto || 0) - dt); const dq = c.distanceTo(V3(q.x, 0, q.z));
+    const j = this.j, m = this.m, q = j.pescador.p, c = this.c; this.t -= dt; this.susto = Math.max(0, (this.susto || 0) - dt); this.sobeT = Math.max(0, (this.sobeT || 0) - dt); this.acima = this.sobeT > 0 || Math.sin(j.T * .045 + this.fase) >= 1 - 2 * NIVEL[this.id][2]; const dq = c.distanceTo(V3(q.x, 0, q.z));
     const bc = this.barco; if (bc) this.acompanha(bc, q, dq, dt); else this.some = false;
     this.descansa = Math.max(0, (this.descansa || 0) - dt); if (dq > 58 && !this.pressa && !this.some && !this.descansa && !(this.tq !== undefined && this.longeDele)) { this.descansa = 4; this.poe(j.cardumes.filter(x => x !== this && x.perto && this.mesmaTurma(x)).length < (this.brejo ? 3 : 2)); }
     const d = Math.hypot(this.alvo.x - c.x, this.alvo.z - c.z); if (d < 1.6 || this.t <= 0) this.rota();
@@ -274,6 +280,11 @@ class Peixe {
     for (const p of c ? c.px : [this]) if (p.est !== 'fisgado' && p.est !== 'foto' && (p === this || p.p.distanceTo(this.p) < 7)) { p.est = 'foge'; p.t = 1.5 + Math.random() * f; p.recusa = 9; const d = Math.atan2(p.p.x - o.x, p.p.z - o.z) + (Math.random() - .5) * .5; p.alvo.set(p.p.x + Math.sin(d) * 14, 0, p.p.z + Math.cos(d) * 14); }
   }
   gosto(mosca) { return (this.f.come[mosca.id] || .04) * this.j.fator(this); } // tamanho e cor da isca e a vara mudam quem se interessa
+  /* altura em que ele nada agora, em metros (negativo) */
+  casa(fundo) { const h = NIVEL[this.id][0], raso = .24 + this.esc * .1; if (this.car?.acima) return -raso; return -Math.max(raso, Math.min(h > .9 ? 3.6 : FUNDURA, h > .9 ? 9 : -fundo * h + Math.sin(this.j.T * .4 + this.k) * .12)); }
+  /* 0 a 1: ele pega uma isca que está na altura y? Subir custa mais do que descer */
+  alcanca(y) { const d = y - this.p.y, up = (this.j.ceva?.perto(this.p) ? 3 : NIVEL[this.id][1]) + this.esc * .25; return d > 0 ? suave(up + .5, up, d) : suave(2.4, 1.4, -d); }
+  onde() { const f = this.m.alt(this.p.x, this.p.z); return this.p.y > -.62 ? 'na superfície' : this.p.y - f < .3 + this.esc * .3 ? 'no fundo' : 'a meia água'; }
   segue(certo) { this.est = 'segue'; this.t = 8; this.pac = 0; this.recusa = 0; this.certo = certo; this.focinha = 0; this.j.aviso('viu', this); }
   /* boca: o ponto entre os lábios, no mundo. fora > 0 fica à frente do focinho */
   boca(fora = 0, o = V3()) { const M = molde(this.id); this.bY ??= M.lado(.012, M.bh(.012))[1]; return o.set(0, this.bY, .5 + fora).multiplyScalar(this.g.scale.x).applyQuaternion(this.g.quaternion).add(this.p); }
@@ -283,27 +294,27 @@ class Peixe {
     const j = this.j, m = this.m; if (!j.moscaAgua?.ok || j.batida) { this.volta_(2); return; } const q = j.linha.isca.o.position, meio = .5 * this.esc, k = Math.min(1, this.tb += dt / this.Tb), chao = m.alt(this.p.x, this.p.z) + this.esc * .13 + .03;
     this.rumo += volta(Math.atan2(q.x - this.p0.x, q.z - this.p0.z) - this.rumo) * Math.min(1, dt * 12); const sobe = lim((q.y - Math.max(chao, this.p0.y - this.esc * .1)) / meio, -.35, .56); // sobe de nariz para cima na isca que boia; reto na que afunda
     this.inc = mix(this.inc, -Math.asin(sobe), Math.min(1, dt * 13)); this.g.rotation.set(this.inc, this.rumo, 0, 'YXZ'); this.p.set(0, 0, 0); const c = V3(q.x, q.y, q.z).sub(this.boca()); this.p.copy(this.p0).lerp(c, k * k * (1.5 - .5 * k)); this.p.y = Math.min(this.p.y, -.02); this.curva = mix(this.curva, 0, dt * 6); this.abreB = suave(.3, .85, k);
-    if (k >= 1) { this.est = 'bateu'; this.t = 1.15 + .35 * (1 - this.f.forca); this.tb = 0; this.andou = 0; const P = j.pescador.p, a = Math.atan2(this.p.x - P.x, this.p.z - P.z); this.lado = Math.sign(volta(a - this.rumo)) || 1; j.mordeu(this); }
+    if (k >= 1) { this.est = 'bateu'; this.t = 1.15 + .35 * (1 - this.f.forca); this.tb = 0; this.andou = 0; this.yb = this.p.y; const P = j.pescador.p, a = Math.atan2(this.p.x - P.x, this.p.z - P.z); this.lado = Math.sign(volta(a - this.rumo)) || 1; j.mordeu(this); }
   }
   /* fechou a boca: vira e sai levando a isca, que arrasta a ponta da linha. Sem fisgada, cospe */
   leva(dt) {
     const j = this.j, m = this.m, u = this.tb += dt, v = (.35 + 1.1 * this.f.forca) * suave(.06, .26, u) * suave(.75 + this.esc * .35, .3, this.andou); this.abreB = Math.max(0, 1 - u / .13); this.vel = v + .4; this.gv = this.lado * 2.1 * suave(.05, .3, u) * suave(1.1, .55, u); this.rumo += this.gv * dt; this.curva = mix(this.curva, lim(-this.gv * .3, -.55, .55), dt * 7);
-    this.inc = mix(this.inc, .2 * suave(.7, .2, u), Math.min(1, dt * 7)); const x = this.p.x + Math.sin(this.rumo) * v * dt, z = this.p.z + Math.cos(this.rumo) * v * dt, a = m.alt(x, z); if (a < -.2 - this.esc * .1) { this.p.x = x; this.p.z = z; this.andou += v * dt; } this.p.y = mix(this.p.y, Math.min(-.06, Math.max(-.16 - this.esc * .16, m.alt(this.p.x, this.p.z) + this.esc * .13 + .03)), Math.min(1, dt * 3.4));
+    this.inc = mix(this.inc, .2 * suave(.7, .2, u), Math.min(1, dt * 7)); const x = this.p.x + Math.sin(this.rumo) * v * dt, z = this.p.z + Math.cos(this.rumo) * v * dt, a = m.alt(x, z); if (a < -.2 - this.esc * .1) { this.p.x = x; this.p.z = z; this.andou += v * dt; } this.p.y = mix(this.p.y, Math.min(-.06, Math.max(Math.min(this.yb, -.16 - this.esc * .16), m.alt(this.p.x, this.p.z) + this.esc * .13 + .03)), Math.min(1, dt * 3.4));
     this.g.rotation.set(this.inc, this.rumo, lim(-this.gv * .22, -.5, .5), 'YXZ'); if (this.t <= 0) { j.escapouNaBatida(this); this.assusta(j.pescador.p); }
   }
   volta_(rec) { this.recusa = rec; this.est = 'nada'; this.t = 0; }
   atualiza(dt, T) {
-    const j = this.j, m = this.m, mk = j.moscaAgua, P = j.pescador.p, car = this.car; this.t -= dt; this.recusa = Math.max(0, this.recusa - dt); if (this.sai) { this.surge -= dt * .3; if (this.surge <= 0) { this.surge = 0; return j.renova(this); } } else if (car.some && /nada|foge/.test(this.est)) this.surge = Math.max(0, this.surge - dt * .8); else this.surge = Math.min(1, this.surge + dt * .7); let vel = .4, giro = 2.2, inc = 0, prof = -.42 - this.esc * .1; const fundo = m.alt(this.p.x, this.p.z), chao = fundo + this.esc * .15 + .04; if (FUNDO.test(this.id)) prof = Math.max(-1.15, chao + .06); const cv = !this.sai && this.est === 'nada' && j.ceva?.perto(this.p) ? j.ceva : null; if (cv) prof = -.24 - this.esc * .08;
+    const j = this.j, m = this.m, mk = j.moscaAgua, P = j.pescador.p, car = this.car; this.t -= dt; this.recusa = Math.max(0, this.recusa - dt); if (this.sai) { this.surge -= dt * .3; if (this.surge <= 0) { this.surge = 0; return j.renova(this); } } else if (car.some && /nada|foge/.test(this.est)) this.surge = Math.max(0, this.surge - dt * .8); else this.surge = Math.min(1, this.surge + dt * .7); let vel = .4, giro = 2.2, inc = 0; const fundo = m.alt(this.p.x, this.p.z), chao = fundo + this.esc * .15 + .04; let prof = this.casa(fundo); const cv = !this.sai && this.est === 'nada' && j.ceva?.perto(this.p) ? j.ceva : null; if (cv) prof = -.24 - this.esc * .08;
     if (!j.demo && /nada|segue/.test(this.est)) { // passo pesado ou perto demais espanta; devagar, dá para chegar
       const d = Math.hypot(P.x - this.p.x, P.z - this.p.z), r = 2.6 + (m.alt(P.x, P.z) < -.05 ? (j.pescador.ruido ?? j.pescador.vel) * 1.5 : j.pescador.vel * .5); if (d < r && this.est !== 'segue') { this.assusta(P); j.aviso('espantou', this); }
     }
     if (this.est === 'nada') {
       car.vaga(this, this.alvo); const s = Math.sin(car.rumo), c = Math.cos(car.rumo), ao = (this.alvo.x - this.p.x) * s + (this.alvo.z - this.p.z) * c, longe = Math.hypot(this.alvo.x - this.p.x, this.alvo.z - this.p.z); vel = lim(car.vel + (longe > 2.5 ? longe * .5 : ao * .7), .06, longe > 4 ? 2.4 : 1.5) * (1 + .16 * Math.sin(T * 1.1 + this.k)); this.alvo.x += s * 1.7; this.alvo.z += c * 1.7; giro = 1.5;
-      if (cv && !(this.sub > 0) && Math.random() < dt * .7) this.sub = 1.1; if (this.f.sobe && Math.random() < dt * .04 && !(this.sub > 0)) this.sub = 1.1;
+      if (cv && !(this.sub > 0) && Math.random() < dt * .7) this.sub = 1.1; if (car.acima && this.f.sobe && Math.random() < dt * .08 && !(this.sub > 0)) this.sub = 1.1;
       if (FOCINHA.test(this.id) && this.focinha <= 0 && car.parado && fundo > -1 && Math.random() < dt * .3) this.focinha = 2.6;
       if (this.focinha > 0) { this.focinha -= dt; inc = .75; vel = .05; prof = chao + this.esc * .24; if (Math.random() < dt * 1.6) m.anel(this.p.x - Math.sin(this.rumo) * this.esc * .3, this.p.z - Math.cos(this.rumo) * this.esc * .3, .45); }
       if (mk && mk.ok && this.recusa <= 0) {
-        const dx = mk.p.x - this.p.x, dz = mk.p.z - this.p.z, d = Math.hypot(dx, dz), g = this.gosto(mk.m) * (cv && mk.m.id === 'racao' ? 1.6 : 1), fr = Math.cos(volta(Math.atan2(dx, dz) - this.rumo)); // de frente ele vê, de costas não
+        const dx = mk.p.x - this.p.x, dz = mk.p.z - this.p.z, d = Math.hypot(dx, dz), g = this.gosto(mk.m) * (cv && mk.m.id === 'racao' ? 1.6 : 1) * this.alcanca(mk.p.y), fr = Math.cos(volta(Math.atan2(dx, dz) - this.rumo)); // de frente ele vê, de costas não
         if (car.pressa && d < 3.5 && g > .3) { car.pressa = 0; this.segue(true); } else if (d < 4 + g * 3 && Math.random() < dt * (g * 1.3 * mk.vida + .01) * (fr > .3 ? 1.7 : fr > -.3 ? .7 : .2)) this.segue();
       }
     } else if (this.est === 'segue') {
@@ -314,7 +325,7 @@ class Peixe {
         } else if (this.pac > 4.5 || this.t < -6) { this.volta_(7); if (d < 2.5) j.aviso('recusou', this); }
       }
     }
-    if (this.est === 'foge') { vel = 4.4 * lim(this.t, .25, 1); giro = 6; prof = Math.max(-1.5, chao); if (this.t <= 0) this.est = 'nada'; }
+    if (this.est === 'foge') { vel = 4.4 * lim(this.t, .25, 1); giro = 6; prof = Math.max(-2.2, chao); if (this.t <= 0) this.est = 'nada'; }
     if (this.est === 'ataca') this.ataca(dt); else if (this.est === 'bateu') this.leva(dt);
     else if (this.est !== 'fisgado' && this.est !== 'foto') {
       const dif = volta(Math.atan2(this.alvo.x - this.p.x, this.alvo.z - this.p.z) - this.rumo), g = lim(dif * 1.6, -1, 1) * giro; this.gv = mix(this.gv || 0, g, Math.min(1, dt * 4)); this.rumo += this.gv * dt; this.curva = mix(this.curva, lim(-this.gv * .28, -.55, .55), dt * 4);

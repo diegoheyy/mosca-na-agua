@@ -308,7 +308,7 @@ function criaMundo(L) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uT;uniform vec3 uSol;uniform sampler2D uN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       float gr=texture2D(uN,vW.xz*.11).z*.55+texture2D(uN,vW.xz*.47).z*.45; diffuseColor.rgb*=.74+.52*gr;
-      if(vW.y<.03){vec2 q=vW.xz*.085;float a=texture2D(uN,q+vec2(uT*.012,uT*.009)).z,b=texture2D(uN,q*1.31+vec2(-uT*.011,uT*.013)+.4).z,c=pow(max(0.,1.-abs(a-b)*5.),5.);diffuseColor.rgb+=uSol*c*smoothstep(.03,-.25,vW.y)*exp(vW.y*.45)*.34;}`);
+      if(vW.y<.03){vec2 q=vW.xz*.085;float a=texture2D(uN,q+vec2(uT*.012,uT*.009)).z,b=texture2D(uN,q*1.31+vec2(-uT*.011,uT*.013)+.4).z,c=pow(max(0.,1.-abs(a-b)*5.),5.);diffuseColor.rgb+=uSol*c*smoothstep(.03,-.25,vW.y)*exp(vW.y*${(praia ? .7 : .7 + L.agua.turva * 1.9).toFixed(2)})*.3;diffuseColor.rgb*=mix(.35,1.,exp(vW.y*${(praia ? .12 : .3).toFixed(2)}));}`);
   };
   const terra = new THREE.Mesh(gT, mT); terra.receiveShadow = true; cena.add(terra);
 
@@ -322,7 +322,8 @@ function criaMundo(L) {
   const ceu = new THREE.Mesh(g_(new THREE.SphereGeometry(1500, 32, 24)), g_(new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { uT: U.uT, a: { value: COR(L.ceu.topo) }, b: { value: COR(L.ceu.meio) }, c: { value: COR(L.ceu.baixo) }, nv: { value: COR(L.ceu.nuvem) }, sb: { value: COR(L.ceu.sombra) }, ne: { value: cN }, S: { value: sol }, sc: { value: COR(L.luz[0]) }, nuv: { value: null } },
-    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}', // sempre no fundo: o plano de corte do reflexo não pode comer o céu
+   
     fragmentShader: `varying vec3 d;uniform float uT;uniform vec3 a,b,c,nv,sb,ne,S,sc;${GLSL_RUIDO}
       uniform sampler2D nuv;
       void main(){vec3 v=normalize(d);float y=max(v.y,0.);
@@ -429,7 +430,7 @@ function criaMundo(L) {
       vec2 ru=vR.xy/vR.w+n*vec2(.1,.16);vec3 R=mix(ceuC,texture2D(uR,clamp(ru,.002,.998)).rgb,uTem);
       float e=1.-exp(-d*k.x*1.5);vec3 col=mix(rasa,funda,e);float A=mix(k.y,k.z*mix(1.,.8,pol),1.-exp(-d*k.x*2.2));A=mix(A,1.,fora);
       vec3 L=max(sc,.0)*.95;col*=L*.5+.5;
-      col+=rasa*max(0.,(a.z+b.z-1.))*.35;
+      col+=rasa*max(0.,(a.z+b.z-1.))*.35*(1.-e*.8);
       float sp=pow(max(dot(reflect(-S,N),V),0.),mix(260.,900.,.4));col=mix(col,R,fre);
       float es=0.;float nz=texture2D(uN,pc*.22+uT*.02).z*.55+texture2D(uN,pc*.6-uT*.03).z*.45;
       if(mar>.5){float ph=s*.46-uT*.8+(a.z-.5)*4.+sin(p.x*.08)*1.2;float o=sin(ph);es=smoothstep(.62,1.,o)*smoothstep(-19.,-7.,s)*smoothstep(.36,.62,nz)*(.35+.65*smoothstep(-14.,-2.,s));es+=smoothstep(-1.9-.8*sin(uT*.8+p.x*.1),-.2,s)*smoothstep(.3,.6,nz)*.9;}
@@ -453,7 +454,7 @@ function criaMundo(L) {
   const moveis = [];
   if (L.neblina) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-    const t = g_(new THREE.CanvasTexture(c)); for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(g_(new THREE.SpriteMaterial({ map: t, color: '#fff0de', opacity: .13, transparent: true, depthWrite: false, fog: false }))), a = rnd() * TAU, q = Math.sqrt(rnd()) * 60; s.position.set(Math.cos(a) * q, 1 + rnd() * 1.4, Math.sin(a) * q - 8); s.scale.set(30 + rnd() * 26, 4 + rnd() * 4, 1); s.layers.set(SEM_REFLEXO); s.renderOrder = 5; cena.add(s); const x0 = s.position.x, f = rnd() * 9; moveis.push(t => { s.position.x = x0 + Math.sin(t * .05 + f) * 9; }); }
+    const t = g_(new THREE.CanvasTexture(c)); for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(g_(new THREE.SpriteMaterial({ map: t, color: '#fff0de', opacity: .13, transparent: true, depthWrite: false, fog: false }))), a = rnd() * TAU, q = Math.sqrt(rnd()) * 60; s.position.set(Math.cos(a) * q, -.3 - rnd() * .2, Math.sin(a) * q - 8); s.center.set(.5, 0); /* a borda de baixo, já transparente, encosta na água: não risca a superfície */ s.scale.set(30 + rnd() * 26, 4 + rnd() * 3.5, 1); s.layers.set(SEM_REFLEXO); s.renderOrder = 5; cena.add(s); const x0 = s.position.x, f = rnd() * 9; moveis.push(t => { s.position.x = x0 + Math.sin(t * .05 + f) * 9; }); }
   }
   const malha = (G, sombra = true) => { const m = new THREE.Mesh(g_(G.fim()), mV); m.castShadow = sombra; return m; };
   const asa = (cor, L1, L2) => { const G = new Geo(), g = new THREE.BufferGeometry().setFromPoints([V3(0, 0, .16), V3(L1, .02, .12), V3(0, 0, -.16), V3(L1, .02, .12), V3(L1, .02, -.1), V3(0, 0, -.16), V3(L1, .02, .12), V3(L1 + L2, 0, -.14), V3(L1, .02, -.1)]); g.computeVertexNormals(); G.add(g, null, v => v.x > L1 + .1 ? COR('#4a5058') : COR(cor), { cima: 1 }); return G; };
@@ -542,7 +543,7 @@ class Pintor {
     // sombra e reflexo se revezam: cada um é refeito a cada dois quadros
     const troca = mundo !== this.ult; this.ult = mundo; this.nq++; if (troca || this.nq % 2) r.shadowMap.needsUpdate = true;
     const cp = cam.position; for (const m of mundo.capim) { m.visible = m.boundingSphere.center.distanceTo(cp) - m.boundingSphere.radius < 62; m.count = Math.round(m.userData.n * [1, .8, .5, .3][this.nivel]); } for (const m of mundo.rala) m.count = Math.ceil(m.userData.n * [1, .9, .7, .5][this.nivel]);
-    if (!this.leve) { if (troca || this.nq % 2 === 0) this.espelho(mundo, cam); mundo.uA.uR.value = this.refl.texture; }
+    if (!this.leve) { const E = this.ultE ||= { p: V3(0, 1e6, 0), q: new THREE.Quaternion() }, pulou = E.p.distanceToSquared(cp) > .5 || E.q.angleTo(cam.quaternion) > .15; /* corte de câmera: o reflexo antigo não serve */ if (troca || pulou || this.nq % 2 === 0) { this.espelho(mundo, cam); E.p.copy(cp); E.q.copy(cam.quaternion); } mundo.uA.uR.value = this.refl.texture; }
     r.setRenderTarget(this.alvo); r.clear(); r.render(mundo.cena, cam);
     this.mL.uniforms.t.value = this.alvo.texture; this.mL.uniforms.p.value.set(1.5 / this.w, 1.5 / this.h); this.passe(this.mL, this.b1);
     for (let i = 0; i < 2; i++) { const k = 1 + i * 1.7; this.mB.uniforms.t.value = this.b1.texture; this.mB.uniforms.p.value.set(4 * k / this.w, 0); this.passe(this.mB, this.b2); this.mB.uniforms.t.value = this.b2.texture; this.mB.uniforms.p.value.set(0, 4 * k / this.h); this.passe(this.mB, this.b1); }
