@@ -37,7 +37,7 @@ const FOCO = {
     if (b) { const q = b.px.p; p = V3(q.x, Math.max(0, q.y) + .08, q.z); tipo = 'b'; v = lim(b.ten, 0, 1); k = b.sinal; t = b.modo === 'salto' ? 'Saltou: solte' : k === 'vai' ? 'Recolha' : b.arr ? 'Deixe correr' : 'Solte'; }
     else if (e === 'rolaP') { p = this.alvo.position.clone(); tipo = 'c'; const n = this.nota(this.t); v = lim(this.t / this.Tu, 0, 1); k = n === 1 ? 'vai' : this.t > this.Tu ? 'para' : ''; t = k ? 'Solte!' : 'Espere'; }
     if (!p) { if (F.on) { el.className = ''; F.on = false; } return; }
-    p.project(this.cam); const s = p.z > 1 ? -1 : 1, W = innerWidth, H = innerHeight, x = lim((p.x * s + 1) * W / 2, 90, W - (TOQUE ? 210 : 90)), y = lim((1 - p.y * s) * H / 2, H * .24, H - 78), z = F.on && F.tipo === tipo ? .35 : 1; F.x = mix(F.x, x, z); F.y = mix(F.y, y, z); F.on = true; F.tipo = tipo;
+    p.project(this.cam); const s = p.z > 1 ? -1 : 1, W = innerWidth, H = innerHeight, x = lim((p.x * s + 1) * W / 2, 90, W - (TOQUE ? 210 : 330)), y = lim((1 - p.y * s) * H / 2, H * .24, H - 78), z = F.on && F.tipo === tipo ? .35 : 1; F.x = mix(F.x, x, z); F.y = mix(F.y, y, z); F.on = true; F.tipo = tipo;
     el.style.transform = `translate(${F.x.toFixed(1)}px,${F.y.toFixed(1)}px)`; el.style.setProperty('--v', v.toFixed(3)); const c = `on ${tipo} ${k}`; if (el.className !== c) el.className = c; const l = el.lastElementChild; if (l.textContent !== t) l.textContent = t;
   },
   /* câmera calma: sempre atrás do pescador, sem cortes. O peixe fica no centro e o pescador no canto */

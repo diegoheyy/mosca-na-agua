@@ -19,6 +19,9 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 | B | subir e descer do caiaque (perto dele) |
 | G | jogar ração (nos pesqueiros) |
 | F | vara, iscas, tamanho e cor |
+| C | recolher a linha toda |
+| V | óculos para ver os peixes |
+| H | mostrar ou esconder as teclas na tela |
 | Esc | pausa |
 
 **Onde olhar:** no arremesso, o relógio da vara (10h e 2h): solte quando a bolinha entra na faixa acesa. No roll cast, um anel fecha sobre o alvo e fica verde na hora de soltar. Na briga o anel segue o peixe: verde, recolha; vermelho, solte.
