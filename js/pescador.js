@@ -97,6 +97,12 @@ class Fita {
     this.o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide, transparent: true, opacity: op, depthWrite: false })); this.o.frustumCulled = false; this.o.renderOrder = 3; cena.add(this.o); this.t = V3(); this.v = V3();
   }
   desenha(p, cam, k0 = 0, k1 = p.length) { const P = this.geo.attributes.position, n = k1 - k0; for (let i = 0; i < this.n; i++) { const k = k0 + Math.min(i, n - 1), a = p[k], t = this.t.copy(p[Math.min(k1 - 1, k + 1)]).sub(p[Math.max(k0, k - 1)]), v = this.v.copy(cam.position).sub(a), d = v.length(); t.cross(v).normalize().multiplyScalar(Math.min(Math.max(this.larg, d * this.min), d * this.max) * .5); P.setXYZ(i * 2, a.x + t.x, a.y + t.y, a.z + t.z); P.setXYZ(i * 2 + 1, a.x - t.x, a.y - t.y, a.z - t.z); } P.needsUpdate = true; }
+  /* líder: a parte afundada ganha a cor e o reflexo da água. pr: profundidade de cada ponto */
+  molha(A) {
+    this.pr = new Float32Array(this.n); this.geo.setAttribute('pr', new THREE.BufferAttribute(new Float32Array(this.n * 2), 1)); const m = this.o.material, u = uSubmerso(A);
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float pr;varying float vPr;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPr=pr;vP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPr;varying vec3 vP;' + GLSL_SUBMERSO).replace('#include <opaque_fragment>', 'outgoingLight=submerso(outgoingLight*.9,vP,normalize(cameraPosition-vP),vPr,.68);diffuseColor.a*=1.-.4*smoothstep(0.,1.6,vPr);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'lider';
+  }
+  fundo() { const a = this.geo.attributes.pr; for (let i = 0; i < this.n; i++) a.array[i * 2] = a.array[i * 2 + 1] = this.pr[i]; a.needsUpdate = true; }
   remove(c) { c.remove(this.o); this.geo.dispose(); this.o.material.dispose(); }
 }
 
@@ -158,28 +164,29 @@ const MODELO_ISCA = {
   camarao(T) { T.anzol(.12, .03, '#aab4ba'); const S = []; for (let i = 0; i <= 15; i++) { const s = i / 15, h = Math.pow(Math.sin(Math.PI * lim(.12 + s * .82, 0, 1)), .75) * (i % 2 ? 1.05 : .93); S.push([-.004 - s * .19, .026 * Math.sin(s * 2.6) - .05 * s * s * s, .021 * h, .026 * h, i % 2 ? '#f09a72' : '#d8683e', '#ffd2ba']); } T.corpo(S, 11, .4, z => Math.max(0, -z / .19 - .6) * .25); T.corpo([[.012, .02, .002, .002, '#d8704a'], [-.02, .026, .013, .011, '#e89070'], [-.06, .034, .018, .013, '#e08e6a'], [-.075, .034, .004, .004, '#e08e6a']], 9, .4); for (const s of [-1, 1]) { T.cano([V3(s * .012, .02, -.012), V3(s * .024, .03, -.002)], .003, '#a8573a'); T.bola(s * .026, .032, .001, .0085, '#0b0d10', { bri: 1, n: 7 }); T.fio(V3(s * .006, .014, .006), V3(s * .3, .34, 1).normalize(), .15, .0036, '#d8603a', '#ffb08a', .9, V3(s * .06, -.02, -.1), 5); T.fio(V3(s * .006, .01, .006), V3(s * .16, .1, 1).normalize(), .09, .004, '#e08a66', '#ffd0b4', .8, V3(s * .02, -.02, 0)); for (let i = 0; i < 7; i++) T.fio(V3(s * .011, -.006, -.035 - i * .018), V3(s * .34, -1, -.2).normalize(), .042, .0055, '#e08e6a', '#ffd8c4', 1.1); for (const k of [.18, .6]) T.folha(V3(s * .004, -.036, -.188), V3(s * k, -.28, -1).normalize(), .026, .062, '#e89a74', '#ffd6c0', .3); } },
 };
 /* leva um ponto que está debaixo da água para a superfície, no mesmo lugar da tela: assim ele aparece por cima do desenho da água e continua atrás de quem está na frente */
-const GLSL_RENTE = `uniform float uH,uPerto;
-  vec3 rente(vec3 w,float dif){vec3 r=w-cameraPosition;float D=max(length(r),.3),k=1.;if(cameraPosition.y<uH||uPerto<.5)return w;if(w.y<uH)k=(cameraPosition.y-uH)/max(.01,cameraPosition.y-w.y);return cameraPosition+r*(k-min(.3,(.22-dif*.1)/D));}`;
+const GLSL_RENTE = `uniform float uH,uPerto,uSobe;
+  vec3 rente(vec3 w,float dif){vec3 r=w-cameraPosition;float D=max(length(r),.3),k=1.;if(cameraPosition.y<uH||uPerto<.5)return w;if(w.y<uH)k=(cameraPosition.y-uH)/max(.01,cameraPosition.y-w.y);return cameraPosition+r*(k-min(.3,(uSobe-dif*.1)/D));}`;
 const TIPO_ISCA = m => m.acao === 'estalo' ? 'popper' : m.id === 'racao' || m.id === 'pao' ? 'massa' : m.flutua ? 'seca' : m.id === 'camarao' ? 'camarao' : m.acao === 'puxar' ? 'streamer' : m.id === 'merkin' ? 'fundo' : 'ninfa';
 const PORTE = { adams: .35, caddis: .4, formiga: .4, ptail: .35, copper: .4, minhoca: .4, ovo: .45, gafanhoto: .6, racao: .6, pao: .6, charlie: .5, coquinho: 1, bugger: .7, muddler: .8, camarao: .7, merkin: .9, zonker: .8, clouser: .9, lambarizinho: .8, sapo: 1, popper: 1, andino: 1.2, sardinha: 1.2, tubo: 1.5 }; // o quanto mexe na água
 const COMP = { adams: .075, caddis: .075, formiga: .075, ptail: .07, copper: .07, minhoca: .1, ovo: .05, gafanhoto: .095, racao: .06, pao: .07, charlie: .095, coquinho: .07, bugger: .1, muddler: .1, camarao: .11, merkin: .08, zonker: .12, clouser: .12, lambarizinho: .11, sapo: .1, popper: .13, andino: .17, sardinha: .17, tubo: .26 }; // comprimento em metros no tamanho médio, um pouco maior que o real
 
 class Isca {
   constructor(mundo) {
-    this.m = mundo; const A = mundo.uA, k = A.k.value; this.f = V3(); this.ant = V3(); this.vel = V3(); this.yaw = 0; this.arf = 0; this.arfV = 0; this.yo = 0; this.yoV = 0; this.abre = 1; this.abreV = 0; this.pux = 0; this.lado = 1; this.calma = 0; this.dobra = 0; this.incha = 0; this.tam = 1; this.e = 1; this.salto = 9; this.cresce = 1; this.ping = 9; this.forca = 0; this.migT = 6; this.T = 0; this.des = 0; this.desV = 0; this.c = V3(); this.tipo = 'seca'; this.entra = V3();
-    const luz = { S: A.S, sc: A.sc, ceuC: A.ceuC, ne: A.ne, nd: A.nd, rasa: A.rasa, funda: A.funda, uH: this.uH = { value: 0 }, uPerto: this.uPerto = { value: 0 }, uT: A.uT };
+    this.m = mundo; const A = mundo.uA, k = A.k.value, uSobe = { value: .22 + k.w * 5 }; /* acima da crista das ondas do lugar, senão elas cobrem a isca e ela pisca */ this.f = V3(); this.ant = V3(); this.vel = V3(); this.yaw = 0; this.arf = 0; this.arfV = 0; this.yo = 0; this.yoV = 0; this.abre = 1; this.abreV = 0; this.pux = 0; this.lado = 1; this.calma = 0; this.dobra = 0; this.incha = 0; this.tam = 1; this.e = 1; this.salto = 9; this.cresce = 1; this.ping = 9; this.forca = 0; this.migT = 6; this.T = 0; this.des = 0; this.desV = 0; this.c = V3(); this.tipo = 'seca'; this.entra = V3();
+    const luz = { S: A.S, sc: A.sc, ceuC: A.ceuC, ne: A.ne, nd: A.nd, rasa: A.rasa, funda: A.funda, uH: this.uH = { value: 0 }, uPerto: this.uPerto = { value: 0 }, uSobe, uT: A.uT };
     this.u = { ...luz, turva: { value: k.x }, uD: { value: 9 }, uF: { value: 0 }, uOnda: { value: .01 }, uAbre: { value: 1 }, uDobra: { value: 0 }, uIncha: { value: 0 } };
-    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, transparent: true, vertexShader: `${GLSL_RENTE}attribute vec3 cor,aux;uniform float uD,uF,uOnda,uAbre,uDobra,uIncha,uT;varying vec3 vC,vN,vW;varying vec2 vB;
+    this.mat = new THREE.ShaderMaterial({ uniforms: Object.assign(this.u, uSubmerso(A)), side: THREE.DoubleSide, transparent: true, vertexShader: `${GLSL_RENTE}attribute vec3 cor,aux;uniform float uD,uF,uOnda,uAbre,uDobra,uIncha,uT;varying vec3 vC,vN,vW;varying vec2 vB;
+      vec2 ond(vec2 w){return vec2(sin(uT*2.3+w.y*9.),cos(uT*1.9+w.x*9.))*.034+vec2(sin(uT*3.7+w.x*27.),cos(uT*3.1+w.y*25.))*.009;} // a água entorta a isca, mas o olhal fica preso na linha
       void main(){vec3 p=position;float w=aux.x;p.xy*=mix(1.,uAbre,min(w,1.));p.x+=sin(uF+aux.y+p.z*17.)*w*uOnda;p.y+=cos(uF*.8+aux.y*1.7+p.z*13.)*w*uOnda*.6;p.y-=uDobra*p.z*p.z;p+=normal*uIncha*(.55+.45*sin(position.x*150.+position.z*120.));
-      vec4 W=modelMatrix*vec4(p,1.);vN=mat3(modelMatrix)*normal;vC=cor;float f=max(uH-W.y,0.);vB=vec2(f,aux.z);W.xz+=vec2(sin(uT*2.3+W.z*6.),cos(uT*1.9+W.x*6.))*min(f,.6)*.03*uPerto;vW=W.xyz;W.xyz=rente(W.xyz,distance(W.xyz,cameraPosition)-uD);gl_Position=projectionMatrix*viewMatrix*W;}`,
-      fragmentShader: `uniform vec3 S,sc,ceuC,ne,rasa,funda;uniform float turva,nd;varying vec3 vC,vN,vW;varying vec2 vB;
+      vec4 W=modelMatrix*vec4(p,1.);vN=mat3(modelMatrix)*normal;vC=cor;float f=max(uH-W.y,0.);vB=vec2(f,aux.z);W.xz+=(ond(W.xz)-ond(modelMatrix[3].xz))*min(f,1.)*uPerto;vW=W.xyz;W.xyz=rente(W.xyz,distance(W.xyz,cameraPosition)-uD);gl_Position=projectionMatrix*viewMatrix*W;}`,
+      fragmentShader: `uniform vec3 S,sc,ceuC,ne,rasa,funda;uniform float turva,nd,uH,uPerto;varying vec3 vC,vN,vW;varying vec2 vB;${GLSL_SUBMERSO}
       void main(){vec3 N=normalize(vN),C=cameraPosition-vW;float D=length(C);vec3 V=C/D;float l=dot(N,S)*.5+.5,fr=pow(1.-min(abs(dot(N,V)),1.),3.);vec3 c=vC*(sc*(.28+.85*l*l)+ceuC*.42);c+=fr*.16*sc;
       vec3 R=reflect(-S,N);c+=vB.y*(pow(max(dot(R,V),0.),22.)*1.5*sc+ceuC*.22*max(N.y,0.));
-      float a=min(1.-exp(-vB.x*turva*.7),.55);c=mix(c*(1.+.3*min(vB.x*3.,1.)),mix(rasa,funda,.45)*(sc*.475+.5),a);
-      c=mix(c,ne,1.-exp(-nd*nd*D*D));gl_FragColor=vec4(c,1.-.16*smoothstep(0.,.5,vB.x)-.12*smoothstep(.6,2.4,vB.x));}` });
+      if(uPerto>.5)c=submerso(c,cameraPosition-C*clamp((cameraPosition.y-uH)/max(.01,C.y),0.,1.),V,vB.x,.58);
+      c=mix(c,ne,1.-exp(-nd*nd*D*D));gl_FragColor=vec4(c,1.-.12*smoothstep(0.,.5,vB.x)-.16*smoothstep(.5,2.6,vB.x));}` });
     this.o = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.o.frustumCulled = false; this.o.renderOrder = 4; mundo.cena.add(this.o);
     // película: sombra de contato, brilho em volta e ondinhas que nascem na isca (ou onde o líder entra na água)
-    this.uf = { uH: this.uH, uPerto: this.uPerto, sc: A.sc, funda: A.funda, uS: { value: .1 }, uB: { value: 1 }, uP: { value: 1 }, uK: { value: 0 } };
+    this.uf = { uSobe, uH: this.uH, uPerto: this.uPerto, sc: A.sc, funda: A.funda, uS: { value: .1 }, uB: { value: 1 }, uP: { value: 1 }, uK: { value: 0 } };
     this.filme = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: this.uf, transparent: true, depthWrite: false, vertexShader: `${GLSL_RENTE}varying vec2 q;void main(){vec4 W=modelMatrix*vec4(position,1.);q=position.xz*length(modelMatrix[0].xyz);W.xyz=rente(W.xyz,0.);gl_Position=projectionMatrix*viewMatrix*W;}`, fragmentShader: `uniform vec3 sc,funda;uniform float uS,uB,uP,uK;varying vec2 q;
       float o(float r,float p){if(p<0.||p>1.)return 0.;float R=uS*(.9+p*5.),w=uS*(.16+p*.42);return exp(-pow((r-R)/w,2.))*pow(1.-p,1.6)*smoothstep(0.,.14,p);}
       void main(){float r=length(q),e=uB*exp(-r*r/(uS*uS*1.1))*.5,c=uB*exp(-pow((r-uS*1.1)/(uS*.24),2.))*.16+(o(r,uP)+o(r,uP-.22)*.5)*uK;c=min(c,.85);float a=e+c-e*c;if(a<.004)discard;gl_FragColor=vec4((funda*.3*e*(1.-c)+(sc*.4+.6)*1.05*c)/a,a);}` })); this.filme.frustumCulled = false; this.filme.renderOrder = 3; this.filme.layers.set(SEM_REFLEXO); mundo.cena.add(this.filme);
@@ -191,7 +198,7 @@ class Isca {
     }
     { // gotas finas, espuma, migalhas e poeira do fundo
       const n = this.nG = 64; this.gs = Array.from({ length: n }, () => ({ p: V3(0, -99, 0), v: V3(), t: 1, T: 1, r: 0, k: 0 })); this.iG = 0; const g = this.gG = new THREE.BufferGeometry(); for (const [a, k] of [['position', 3], ['cor', 4], ['r', 1]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(n * k), k)); this.uPx = { value: 400 };
-      this.pontos = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: this.uH, uPerto: { value: 1 }, px: this.uPx }, vertexShader: `${GLSL_RENTE}attribute vec4 cor;attribute float r;uniform float px;varying vec4 c;void main(){c=cor;vec4 W=modelMatrix*vec4(position,1.);W.xyz=rente(W.xyz,0.);gl_Position=projectionMatrix*viewMatrix*W;gl_PointSize=clamp(r*projectionMatrix[1][1]*px/gl_Position.w,1.2,60.);}`, fragmentShader: 'varying vec4 c;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(c.rgb,c.a*smoothstep(.5,.2,r));if(gl_FragColor.a<.01)discard;}' })); this.pontos.frustumCulled = false; this.pontos.renderOrder = 5; this.pontos.layers.set(SEM_REFLEXO); this.pontos.visible = false; mundo.cena.add(this.pontos);
+      this.pontos = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uSobe, uH: this.uH, uPerto: { value: 1 }, px: this.uPx }, vertexShader: `${GLSL_RENTE}attribute vec4 cor;attribute float r;uniform float px;varying vec4 c;void main(){c=cor;vec4 W=modelMatrix*vec4(position,1.);W.xyz=rente(W.xyz,0.);gl_Position=projectionMatrix*viewMatrix*W;gl_PointSize=clamp(r*projectionMatrix[1][1]*px/gl_Position.w,1.2,60.);}`, fragmentShader: 'varying vec4 c;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(c.rgb,c.a*smoothstep(.5,.2,r));if(gl_FragColor.a<.01)discard;}' })); this.pontos.frustumCulled = false; this.pontos.renderOrder = 5; this.pontos.layers.set(SEM_REFLEXO); this.pontos.visible = false; mundo.cena.add(this.pontos);
       this.areia = COR('#cbb68c').lerp(mundo.uA.rasa.value, .45); this.agua = COR('#ffffff').lerp(mundo.uA.sc.value, .35);
     }
   }
@@ -242,7 +249,7 @@ class Isca {
 const NL = 56; // pontos da linha
 class Linha {
   constructor(mundo) {
-    this.m = mundo; this.p = Array.from({ length: NL }, () => V3()); this.v = Array.from({ length: NL }, () => V3()); this.L = 3; this.fita = new Fita(mundo.cena, NL, COR_LINHA, .013, .0024); this.lider = new Fita(mundo.cena, 14, '#ffffff', .004, .0014, .8); this.fio = new Fita(mundo.cena, 8, COR_LINHA, .008, .0014);
+    this.m = mundo; this.p = Array.from({ length: NL }, () => V3()); this.v = Array.from({ length: NL }, () => V3()); this.L = 3; this.fita = new Fita(mundo.cena, NL, COR_LINHA, .013, .0024); this.lider = new Fita(mundo.cena, 14, '#ffffff', .004, .0014, .8); this.lider.molha(mundo.uA); this.fio = new Fita(mundo.cena, 8, COR_LINHA, .008, .0014);
     this.arrasto = 0; this.falta = 0; this.vP = 0; this.ritmo = 1.5; this.fundoMosca = 0; this.sobe = 0; // falta: linha que a mão ainda vai puxar; vP: velocidade da puxada; sobe: quanto a isca afundada ainda sobe na puxada
     this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
     this.isca = new Isca(mundo); this.mosca = this.isca.o; this.anel = this.isca.filme; this.pl = Array.from({ length: 14 }, () => V3()); // pl: líder como aparece na tela
@@ -297,7 +304,8 @@ class Linha {
   desenha(cam, pes, T, naAgua) {
     this.flash *= .95; this.fita.o.material.color.copy(this.cor0).lerp(this.cor1, Math.min(1, this.flash)); if (T - this.hT > .042 || T < this.hT) { this.hT = T; const u = this.hist.pop(); this.hist.unshift(u); u.forEach((v, i) => v.copy(this.p[i])); } this.rastro.forEach((f, i) => { const o = this.brilho * [.34, .2, .1][i]; f.o.visible = o > .01; f.o.material.opacity = o; if (f.o.visible) f.desenha(this.hist[i], cam); }); const c = NL - 14; this.fita.desenha(this.p, cam, 0, c + 1);
     const L = this.pl, h = this.isca.passo(cam, this.p, L, T, naAgua), cp = cam.position; // o líder acompanha a isca e aparece debaixo da água
-    if (h > -9 && cp.y > h) for (const q of L) if (q.y < h) q.lerp(cp, 1 - (cp.y - h) / (cp.y - q.y) + .1 / Math.max(1, q.distanceTo(cp))); this.lider.desenha(L, cam);
+    L.forEach((q, i) => { this.lider.pr[i] = h > -9 ? Math.max(0, h - q.y) : 0; }); this.lider.fundo(); this.lider.o.layers.set(this.lider.pr[13] > .1 ? SEM_REFLEXO : 0); // linha afundada não se reflete
+    if (h > -9 && cp.y > h) for (const q of L) if (q.y < h) q.lerp(cp, 1 - (cp.y - h) / (cp.y - q.y) + (.2 + this.m.L.agua.onda * 5) / Math.max(1, q.distanceTo(cp))); this.lider.desenha(L, cam);
     const g = pes.pv[0], pts = []; for (let i = 0; i < 8; i++) { const s = i / 7; pts.push(V3().copy(pes.maoE).lerp(g, s).add(V3(0, -Math.sin(Math.PI * s) * .06, 0))); } this.fio.desenha(pts, cam);
   }
   remove() { const c = this.m.cena;[this.fita, this.lider, this.fio, ...this.rastro].forEach(f => f.remove(c)); this.isca.remove(); }

@@ -455,7 +455,7 @@ function criaMundo(L) {
       vec2 pc=p-vec2(uT*cor,0.);vec3 a=texture2D(uN,pc*.045+vec2(uT*.011,uT*.017)).xyz,b=texture2D(uN,pc*.13-vec2(uT*.02,-uT*.012)).xyz,c=texture2D(uN,pc*.41+vec2(-uT*.03,uT*.035)).xyz;
       vec2 n=(a.xy-.5)*1.1+(b.xy-.5)*.8+(c.xy-.5)*.5*exp(-D*.03);n*=(.16+k.w*1.8)*mix(1.,.45,smoothstep(20.,160.,D));
       float brilho=0.;for(int i=0;i<14;i++){float t=uT-an[i].z;if(t<0.||t>5.)continue;vec2 q=p-an[i].xy;float r=length(q)+.001,fr=t*.95;float w=exp(-pow((r-fr)*2.6,2.))*an[i].w*exp(-t*.85);float o=cos((r-fr)*13.);n+=q/r*o*w*.55;brilho+=max(o,0.)*w;}
-      vec3 N=normalize(vec3(n.x,1.,n.y));float nv=max(dot(N,V),0.);float fre=.025+.975*pow(1.-nv,5.);fre*=mix(1.,.22,pol);
+      vec3 N=normalize(vec3(n.x,1.,n.y));float nv=clamp(dot(N,V),0.,1.);float fre=.025+.975*pow(1.-nv,5.);fre*=mix(1.,.22,pol);
       vec2 ru=vR.xy/vR.w+n*vec2(.1,.16);vec3 R=mix(ceuC,texture2D(uR,clamp(ru,.002,.998)).rgb,uTem);
       float e=1.-exp(-d*k.x*1.5);vec3 col=mix(rasa,funda,e);float A=mix(k.y,k.z*mix(1.,.8,pol),1.-exp(-d*k.x*2.2));A=mix(A,1.,fora);
       vec3 L=max(sc,.0)*.95;col*=L*.5+.5;
@@ -563,7 +563,7 @@ class Pintor {
     this.alvo = new THREE.WebGLRenderTarget(4, 4, { ...HFt, samples: 4 }); this.b1 = new THREE.WebGLRenderTarget(4, 4, { ...HFt, depthBuffer: false }); this.b2 = this.b1.clone(); this.b3 = this.b1.clone(); this.refl = new THREE.WebGLRenderTarget(4, 4, HFt);
     this.cq = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.cenaQ = new THREE.Scene(); this.cenaQ.add(this.q);
     const vs = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', M = (un, fs) => new THREE.ShaderMaterial({ uniforms: un, vertexShader: vs, fragmentShader: 'varying vec2 u;' + fs, depthTest: false, depthWrite: false });
-    this.mL = M({ t: { value: null }, p: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2)c+=min(texture2D(t,u+vec2(i,j)*p).rgb,vec3(6.));c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.8,1.7,l),1.);}');
+    this.mL = M({ t: { value: null }, p: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 p;vec3 sao(vec3 c){return vec3(c.r>0.?min(c.r,6.):0.,c.g>0.?min(c.g,6.):0.,c.b>0.?min(c.b,6.):0.);} /* um ponto estourado não vira clarão */ void main(){vec3 c=vec3(0.);for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2)c+=sao(texture2D(t,u+vec2(i,j)*p).rgb);c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.8,1.7,l),1.);}');
     this.mB = M({ t: { value: null }, p: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=texture2D(t,u).rgb*.19;for(int i=1;i<7;i++){float w=exp(-float(i*i)*.07)*.19;c+=(texture2D(t,u+p*float(i)*1.6).rgb+texture2D(t,u-p*float(i)*1.6).rgb)*w;}gl_FragColor=vec4(c*.72,1.);}');
     /* raios: o clarão em volta do sol é arrastado para longe dele; o que está na frente recorta os fachos */
     this.mR = M({ t: { value: null }, s: { value: new THREE.Vector2() }, as: { value: 1 } }, `uniform sampler2D t;uniform vec2 s;uniform float as;
@@ -579,7 +579,7 @@ class Pintor {
   }
   tamanho(w, h) {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75) * this.escala; this.r.setPixelRatio(1); this.r.setSize(Math.round(w * dpr), Math.round(h * dpr), false); const W = Math.max(4, Math.round(w * dpr)), H = Math.max(4, Math.round(h * dpr));
-    this.alvo.setSize(W, H); this.b1.setSize(W >> 2, H >> 2); this.b2.setSize(W >> 2, H >> 2); this.b3.setSize(W >> 2, H >> 2); { const k = [2, 2, 2.6, 3.2][this.nivel]; this.refl.setSize(Math.max(4, Math.round(W / k)), Math.max(4, Math.round(H / k))); } this.w = W; this.h = H;
+    this.alvo.setSize(W, H); this.b1.setSize(W >> 2, H >> 2); this.b2.setSize(W >> 2, H >> 2); this.b3.setSize(W >> 2, H >> 2); { const k = [2, 2, 2.6, 3.2][this.nivel]; this.refl.setSize(Math.max(4, Math.round(W / k)), Math.max(4, Math.round(H / k))); } this.w = W; this.h = H; this.ult = null; // reflexo e sombra saem de novo já no próximo quadro
   }
   qualidade(n, leve = false) { // 0 completo ... 3 mínimo. leve: escolha da pessoa, também desliga o reflexo
     this.nivel = n; this.escala = [1, 1, .85, .7][n]; this.leve = leve; const s = n ? 0 : 4; /* a suavização por amostras custa quase metade do quadro: só na melhor; nas outras ela é feita no passe final */ if (this.alvo.samples !== s) { this.alvo.samples = s; this.alvo.dispose(); }

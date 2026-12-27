@@ -71,3 +71,16 @@ const copa = g => {
   for (let i = 0; i < P.count; i++) { n.fromBufferAttribute(N, i); if (F.getX(i) === 1) { v.fromBufferAttribute(P, i).sub(c); t.set(v.x / rx, v.y / ry + .15, v.z / rx).normalize(); n.lerp(t, .62).normalize(); } n.toArray(A, i * 3); }
   g.setAttribute('nc', new THREE.BufferAttribute(A, 3)); return g;
 };
+
+/* ---------- o que está debaixo da água mas é desenhado depois dela (isca, líder, peixe na linha) ---------- */
+/* Refaz por cima da peça o que a água faria: a cor dela conforme a distância percorrida lá dentro, e o mesmo reflexo com as mesmas ondas. */
+/* c: cor; s: onde o olhar cruza a superfície; V: do ponto para a câmera; pr: profundidade; teto: até quanto a água encobre */
+const GLSL_SUBMERSO = `uniform sampler2D uSN,uSR;uniform mat4 uSM;uniform float uST,uSTem,uSP,uSco;uniform vec4 uSK;uniform vec3 uSra,uSfu,uSsc,uSce;
+vec3 submerso(vec3 c,vec3 s,vec3 V,float pr,float teto){if(pr<=0.||cameraPosition.y<=0.)return c;vec2 p=s.xz-vec2(uST*uSco,0.);float t=uST;
+vec3 a=texture2D(uSN,p*.045+vec2(t*.011,t*.017)).xyz,b=texture2D(uSN,p*.13-vec2(t*.02,-t*.012)).xyz,d=texture2D(uSN,p*.41+vec2(-t*.03,t*.035)).xyz;
+vec2 n=((a.xy-.5)*1.1+(b.xy-.5)*.8+(d.xy-.5)*.5)*(.16+uSK.w*1.8);float nv=clamp(dot(normalize(vec3(n.x,1.,n.y)),V),0.,1.),fre=(.03+.97*pow(1.-nv,5.))*mix(1.,.22,uSP);
+float lz=max(0.,1.-abs(a.z-b.z)*5.);lz*=lz;c*=1.+.7*lz*lz*exp(-pr);
+vec3 ag=mix(uSra,uSfu,1.-exp(-pr*uSK.x*1.5))*(uSsc*.475+.5);c=mix(c,ag,min(teto,1.-exp(-pr/max(V.y,.24)*(.22+uSK.x*.34))));
+vec4 r=uSM*vec4(s.x,0.,s.z,1.);vec3 R=mix(uSce,texture2D(uSR,clamp(r.xy/r.w+n*vec2(.1,.16),.002,.998)).rgb,uSTem);return mix(c,R,fre);}
+`;
+const uSubmerso = A => ({ uSN: A.uN, uSR: A.uR, uSM: A.uM, uST: A.uT, uSTem: A.uTem, uSP: A.pol, uSco: A.cor, uSK: A.k, uSra: A.rasa, uSfu: A.funda, uSsc: A.sc, uSce: A.ceuC });
