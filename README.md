@@ -31,6 +31,10 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 
 **São Chico:** na Barra de São Chico dá para andar no gramado e em cima das pedras, e chegar aos bancos de areia a pé ou de caiaque.
 
+**Manobras:** com a linha atrás, `W` faz a Torre (passa por cima das árvores) e `A` ou `D` a Lateral (rente à água). Com a linha no ar, `W` faz o Paraquedas, `A` ou `D` a Curva e `S` a Serpente. No celular, deslize o dedo no botão Arremessar ou no cenário. Cada manobra diferente aumenta o multiplicador da sequência, do arremesso até o peixe na mão. Barra cheia: o próximo gesto no ar vira especial.
+
+**Fisgadas:** de vara, a linha sai inteira da água e o peixe sacode ou salta na hora; de linha, é um tranco seco e ele dispara. Cada espécie pede uma delas.
+
 **Zoom na isca:** a câmera chega perto quando vem peixe grande ou quando a isca está parada. Desliga na pausa.
 
 **Até onde dá para ir:** cada lugar acaba em algo que se vê: mata fechada nos lagos, mata, cerca e porteira no Rancho, corredeira no rio, costão e recife na praia, barra de areia e rua sem saída em São Chico.

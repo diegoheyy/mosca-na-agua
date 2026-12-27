@@ -4,7 +4,7 @@ const COR_LINHA = '#dcff3c';
 class Pescador {
   constructor(mundo, traje) {
     this.m = mundo; this.p = V3(mundo.inicio.x, 0, mundo.inicio.z); this.yaw = Math.PI; this.passo = 0; this.vel = 0; this.inclina = 0; this.giroT = 0;
-    this.teta = .9; this.tetaV = 0; this.tetaAlvo = .9; this.rigidez = 90; this.lado = 0; this.ladoAlvo = 0; this.flex = V3(); this.flexV = V3(); this.flexAlvo = V3(); this.puxao = 0; this.tracao = 0; this.foto = 0; this.eixo = V3(); this.vao = .25;
+    this.teta = .9; this.tetaV = 0; this.tetaAlvo = .9; this.rigidez = 90; this.lado = 0; this.ladoAlvo = 0; this.flex = V3(); this.flexV = V3(); this.flexAlvo = V3(); this.puxao = 0; this.tracao = 0; this.foto = 0; this.eixo = V3(); this.vao = .25; this.abre = this.giraT = this.estica = this.tranco = this.festa = 0; // corpo solto: braço livre aberto, giro do tronco, vara no alto, tranco da linha, punho para cima
     this.lixo = []; this.g = new THREE.Group(); mundo.cena.add(this.g); this.monta(traje); this.montaVara();
   }
   mat(c, r = .8, m = 0) { const k = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); this.lixo.push(k); return k; }
@@ -56,11 +56,12 @@ class Pescador {
     // mola da vara
     const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { this.tetaV += ((this.tetaAlvo - this.teta) * this.rigidez - this.tetaV * 2 * Math.sqrt(this.rigidez) * .86) * h; this.teta += this.tetaV * h; const e = this.flexAlvo.clone(); this.flexV.addScaledVector(e.sub(this.flex), 210 * h).multiplyScalar(Math.exp(-11 * h)); this.flex.addScaledVector(this.flexV, h); }
     this.lado = mix(this.lado, this.ladoAlvo, Math.min(1, dt * 6)); this.puxao = Math.max(0, this.puxao - dt * 3.2); this.tracao = Math.max(0, this.tracao - dt * 4);
-    const tr = suave(.7, 2.1, this.teta), T = this.tronco; T.position.y = .966 - this.agacha * .27 - and * .02 + Math.abs(Math.sin(t)) * (.025 + .035 * cor) * and + resp; T.rotation.set(mix(.1, -.13, tr) + and * .07 + cor * .17 + this.inclina, mix(.12, -.3, tr) * (1 - and) + Math.sin(t) * .09 * and, -this.lado * .1); T.position.z = 0; if (this.senta > .001) { T.position.y = mix(T.position.y, Math.max(.22, -this.p.y / this.e - .34), this.senta); T.position.z = -.32 * this.senta; T.rotation.x -= .42 * this.senta; } if (sb > .001) { T.position.y = mix(T.position.y, .2 + resp, sb); T.position.z = mix(T.position.z, -.16, sb); T.rotation.x = mix(T.rotation.x, .06 + Math.abs(bc.eixo.y) * .06, sb); T.rotation.y = mix(T.rotation.y, bc.eixo.z * .5, sb); } this.cabeca.rotation.set(-T.rotation.x * .6 + (this.olhar || 0), -T.rotation.y * .8 + this.lado * .2, 0); T.updateMatrix();
+    const tr = suave(.7, 2.1, this.teta), T = this.tronco; T.position.y = .966 - this.agacha * .27 - and * .02 + Math.abs(Math.sin(t)) * (.025 + .035 * cor) * and + resp; T.rotation.set(mix(.1, -.13, tr) + and * .07 + cor * .17 + this.inclina, mix(.12, -.3, tr) * (1 - and) + Math.sin(t) * .09 * and + this.giraT, -this.lado * .12); T.position.z = 0; if (this.senta > .001) { T.position.y = mix(T.position.y, Math.max(.22, -this.p.y / this.e - .34), this.senta); T.position.z = -.32 * this.senta; T.rotation.x -= .42 * this.senta; } if (sb > .001) { T.position.y = mix(T.position.y, .2 + resp, sb); T.position.z = mix(T.position.z, -.16, sb); T.rotation.x = mix(T.rotation.x, .06 + Math.abs(bc.eixo.y) * .06, sb); T.rotation.y = mix(T.rotation.y, bc.eixo.z * .5, sb); } this.cabeca.rotation.set(-T.rotation.x * .6 + (this.olhar || 0), -T.rotation.y * .8 + this.lado * .2, 0); T.updateMatrix();
     // braço da vara
     const loc = (x, y, z) => V3(x, y, z).applyMatrix4(T.matrix), dir = V3(-.1 + this.lado * .85, Math.sin(this.teta), Math.cos(this.teta)).normalize();
     let mD = V3(mix(-.25, -.3, tr) + this.lado * .12, mix(1.16, 1.6, tr) - and * .03, mix(.42, .1, tr) + .02), mE = V3(.1 - this.lado * .05, 1.12 - this.tracao * .35, .36 - this.puxao * .32);
     if (this.c.altoB) { mE.x += this.puxao * .3 + this.tracao * .1; mE.z += this.tracao * .06; } // barriga grande: a mão que puxa a linha passa pelo lado
+    if (this.estica > .001) mD.add(V3(-.02, .3, .04).multiplyScalar(this.estica)); if (this.abre > .001) mE.lerp(V3(.62, 1.34, .16), this.abre); if (this.tranco > .001) mE.lerp(V3(.46, .98, -.26), this.tranco); if (this.festa > .001) mE.lerp(V3(.3, 1.86, .16), this.festa);
     if (this.foto > 0) { mD = mD.lerp(V3(-this.vao * .92, 1.16, .4), this.foto); mE = mE.lerp(V3(this.vao, 1.16, .4), this.foto); } else if (and > .3 && this.solta) mE = V3(.27, .97 + .1 * cor, Math.sin(t) * (.22 + .14 * cor) + .06 + .08 * cor);
     const rd = this.rede, pB = this.puP.clone().applyMatrix4(T.matrix); if (rd.a > 0) mE.lerp(pB, rd.a * (1 - rd.b)).lerp(V3(.17, mix(.72, 1.12, rd.sobe), mix(.66, .46, rd.sobe)), rd.b);
     if (this.maos.kD > .001) mD.lerp(this.maos.D, this.maos.kD); if (this.maos.kE > .001) mE.lerp(this.maos.E, this.maos.kE); let bV = null; if (sb > .001) { bV = mD.clone(); mD.lerp(bc.maoD, sb); mE.lerp(bc.maoE, sb); }
@@ -240,7 +241,7 @@ class Linha {
   constructor(mundo) {
     this.m = mundo; this.p = Array.from({ length: NL }, () => V3()); this.v = Array.from({ length: NL }, () => V3()); this.L = 3; this.fita = new Fita(mundo.cena, NL, COR_LINHA, .013, .0024); this.lider = new Fita(mundo.cena, 14, '#ffffff', .004, .0014, .8); this.fio = new Fita(mundo.cena, 8, COR_LINHA, .008, .0014);
     this.arrasto = 0; this.falta = 0; this.vP = 0; this.ritmo = 1.5; this.fundoMosca = 0; this.sobe = 0; // falta: linha que a mão ainda vai puxar; vP: velocidade da puxada; sobe: quanto a isca afundada ainda sobe na puxada
-    this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
+    this.tomba = 0; this.lat = V3(1, 0, 0); this.forma = null; this.brilho = 0; this.flash = 0; this.hT = 0; this.hist = [0, 1, 2].map(() => Array.from({ length: NL }, () => V3())); this.rastro = [0, 1, 2].map(() => { const f = new Fita(mundo.cena, NL, COR_LINHA, .012, .003, 0); f.o.layers.set(SEM_REFLEXO); return f; }); this.cor0 = COR(COR_LINHA); this.cor1 = COR('#ffffff');
     this.isca = new Isca(mundo); this.mosca = this.isca.o; this.anel = this.isca.filme; this.pl = Array.from({ length: 14 }, () => V3()); // pl: líder como aparece na tela
   }
   troca(m, tam = 1, cor = 0) { this.isca.troca(m, [.72, 1, 1.45][tam], cor); }
@@ -251,7 +252,7 @@ class Linha {
     for (let i = 1; i < NL; i++) {
       const s = L * i / (NL - 1); let x, y; const n0 = Math.max(0, n - cheio * .5);
       if (s <= n0) { x = s; y = -Math.sin(Math.PI * Math.min(1, s / Math.max(n0, .1))) * r * .35; } else if (s <= n0 + cheio) { const a = (s - n0) / Math.max(cheio, .001) * Math.PI; x = n0 + Math.sin(a) * r * 1.35; y = r * (1 - Math.cos(a)); } else { const w = s - n0 - cheio; x = n0 - w; y = 2 * r + Math.sin(Math.min(1, w / Math.max(1, L - n)) * Math.PI) * r * .3; }
-      const g = queda * (s / L) ** 1.6 * 3.4; q.copy(ponta).addScaledVector(u, x); q.y += y + x * decl - g; const c = Math.max(this.m.alt(q.x, q.z), 0) + .03; if (q.y < c) q.y = c;
+      const g = queda * (s / L) ** 1.6 * 3.4; q.copy(ponta).addScaledVector(u, x); if (this.tomba) { q.addScaledVector(this.lat, y * Math.sin(this.tomba)); y *= Math.cos(this.tomba); } q.y += y + x * decl - g; if (this.forma) this.forma(q, s / L); const c = Math.max(this.m.alt(q.x, q.z), 0) + .03; if (q.y < c) q.y = c;
       const f = 1 - Math.exp(-dt * k * mix(2.2, .8, s / L)); this.v[i].copy(this.p[i]); this.p[i].lerp(q, f); this.v[i].sub(this.p[i]).multiplyScalar(-1 / Math.max(dt, .001));
     }
     this.p[0].copy(ponta); this.v[0].set(0, 0, 0); this.limita(2);

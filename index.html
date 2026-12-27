@@ -9,7 +9,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=12">
 </head>
 <body>
 <canvas id="tela" aria-label="Cenário do jogo"></canvas>
@@ -45,6 +45,8 @@
     <div class="barra fina"><i id="enB"></i></div><div class="leg fo"><span class="so">Fôlego do peixe</span></div></div>
   <button id="bMosca"><span id="moscaImg"></span><span class="tx"><b id="moscaNome"></b><small id="moscaTipo"></small><small class="cx">Vara e iscas <kbd class="so-mouse">F</kbd></small></span></button>
   <div id="metros"></div>
+  <div id="molho" aria-hidden="true"><small></small><b></b><span></span><p><i></i><em></em></p><u><i></i></u></div>
+  <div id="gestos" aria-hidden="true"><div class="tras"><span><kbd class="so-mouse">W</kbd><s class="so-toque">↑</s>Torre</span><span><kbd class="so-mouse">A D</kbd><s class="so-toque">↔</s>Lateral</span></div><div class="ar"><span><kbd class="so-mouse">W</kbd><s class="so-toque">↑</s>Paraquedas</span><span><kbd class="so-mouse">A D</kbd><s class="so-toque">↔</s>Curva</span><span><kbd class="so-mouse">S</kbd><s class="so-toque">↓</s>Serpente</span></div></div>
   <div id="dica"></div>
   <button id="tCai" class="bt" hidden><kbd class="so-mouse">B</kbd><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 14c5 5 15 5 20 0-6 1.500-14 1.500-20 0zM6 5l12 7M4.500 3.800l3 2.400M16.500 10.800l3 2.400" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Entrar no caiaque</span></button>
   <div id="ctoque"><div id="manche" aria-label="Manche"><i></i></div><div class="bs"><button id="tRun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500v.1M8 21l3-6-3-3 4-5 3 3h4M11 15l4 2v4M5 10l3-3h4"/></svg><span>Correr</span></button><button id="tCev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-2 9H6zM8 7v.1M12 4v.1M16 7v.1"/></svg><span>Cevar</span></button><button id="tCor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-12 13-12 16-3M19.5 8v6.500h-6.300"/></svg><span>Corrigir</span></button><button id="tRol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h9a7 7 0 1 0-7-7c0 4 4 6 7 3"/></svg><span id="tRolT">Roll</span></button><button id="tPux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M6 11.500l6 6 6-6M6 21h12"/></svg><span id="tPuxT">Puxar</span></button><button id="tArr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 14 8M14 8c2-6 8-5 7-1-.8 3.300-6 3-10 2.500"/></svg><span id="tArrT">Arremessar</span></button></div></div>
@@ -52,7 +54,7 @@
 
 <section id="foto" hidden aria-labelledby="fNome">
   <span id="fSelo"></span><h2 id="fNome"></h2><em id="fCient"></em>
-  <dl><div><dt>Peso</dt><dd id="fPeso"></dd></div><div><dt>Comprimento</dt><dd id="fCm"></dd></div></dl>
+  <dl><div><dt>Peso</dt><dd id="fPeso"></dd></div><div><dt>Comprimento</dt><dd id="fCm"></dd></div><div class="mo"><dt>Molho</dt><dd id="fMol"></dd><small id="fTemp"></small></div></dl>
   <p>Pegou na <b id="fMosca"></b>, com a vara <b id="fVara"></b>. <span id="fNota"></span></p><ul id="fDes" class="des"></ul>
   <button id="soltar" class="bt">Soltar o peixe</button>
 </section>
@@ -92,6 +94,11 @@
         <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>vara e iscas; recolher tudo</dd></div>
       </dl>
       </details>
+      <details name="aj"><summary>Manobras e molho</summary>
+      <p><b>Linha atrás:</b> <span class="so-toque">com o dedo no botão, deslize para cima ou para o lado</span><span class="so-mouse">aperte <kbd>W</kbd>, <kbd>A</kbd> ou <kbd>D</kbd></span>. A Torre passa por cima das árvores. A Lateral leva a linha rente à água.</p>
+      <p><b>Linha no ar:</b> <span class="so-toque">solte o botão deslizando, ou deslize na tela antes de a linha pousar</span><span class="so-mouse">aperte <kbd>W</kbd>, <kbd>A</kbd>, <kbd>S</kbd> ou <kbd>D</kbd> antes de a linha pousar</span>. O Paraquedas pousa sempre macio. A Curva, feita contra o vento, e a Serpente dão mais tempo até a mosca arrastar.</p>
+      <p><b>Sequência:</b> cada manobra diferente aumenta o multiplicador, do arremesso até o peixe na mão. Errar o pouso, enroscar ou perder o peixe queima os pontos. Com a barra cheia, o próximo gesto no ar vira especial. Quanto mais molho no pouso, mais o peixe se interessa.</p>
+      </details>
       <details name="aj"><summary>Pesca no visual</summary>
       <p>Os peixes nadam em cardume e a etiqueta mostra qual está na mira. Quando ela fica branca, ele está ao alcance: solte e a mosca pousa à frente dele. Em cima, assusta. Chegue devagar, porque passo rápido espanta o grupo.</p>
       </details>
@@ -102,7 +109,7 @@
       <p>Jogue um punhado de ração, espere tilápias e carpas subirem para comer e pouse a mosca Ração no meio delas.</p>
       </details>
       <details name="aj"><summary>Fisgada e briga</summary>
-      <p>Truta, tilápia, carpa, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, olhe o anel em volta do peixe: verde, recolha; vermelho, solte. Quanto mais cheio o anel, mais esticada a linha. Inclinar a vara para o lado contrário cansa o peixe mais rápido. No fim entra o passaguá.</p>
+      <p>Fisgada de vara: a linha sai inteira da água e o peixe sacode ou salta na hora. Fisgada de linha: tranco seco, e ele dispara levando linha. Fisgue logo que a isca sumir: quanto antes, mais firme fica o anzol. Truta, tilápia, carpa, pacu e piraputanga: levante a vara com <span class="so-mouse">o clique</span><span class="so-toque">Arremessar</span>. Tucunaré, dourado e peixes de mar: puxe a linha com <span class="so-mouse">Espaço</span><span class="so-toque">Puxar</span>. Na briga, olhe o anel em volta do peixe: verde, recolha; vermelho, solte. Quanto mais cheio o anel, mais esticada a linha. Inclinar a vara para o lado contrário cansa o peixe mais rápido. No fim entra o passaguá.</p>
       </details>
     </div>
   </div></section>
@@ -116,26 +123,27 @@
 <div id="carrega"><b>Mosca n'Água</b><span id="carregaTxt">Montando a margem</span></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/dados.js?v=11"></script>
-<script src="js/mundo.js?v=11"></script>
-<script src="js/ponte.js?v=11"></script>
-<script src="js/foz.js?v=11"></script>
-<script src="js/rancho.js?v=11"></script>
-<script src="js/borda.js?v=11"></script>
-<script src="js/bichos.js?v=11"></script>
-<script src="js/figurantes.js?v=11"></script>
-<script src="js/peixes.js?v=11"></script>
-<script src="js/gente.js?v=11"></script>
-<script src="js/pescador.js?v=11"></script>
-<script src="js/arte.js?v=11"></script>
-<script src="js/trilha.js?v=11"></script>
-<script src="js/som.js?v=11"></script>
-<script src="js/ceva.js?v=11"></script>
-<script src="js/cenas.js?v=11"></script>
-<script src="js/clipe.js?v=11"></script>
-<script src="js/equipo.js?v=11"></script>
-<script src="js/zoom.js?v=11"></script>
-<script src="js/caiaque.js?v=11"></script>
-<script src="js/jogo.js?v=11"></script>
+<script src="js/dados.js?v=12"></script>
+<script src="js/mundo.js?v=12"></script>
+<script src="js/ponte.js?v=12"></script>
+<script src="js/foz.js?v=12"></script>
+<script src="js/rancho.js?v=12"></script>
+<script src="js/borda.js?v=12"></script>
+<script src="js/bichos.js?v=12"></script>
+<script src="js/figurantes.js?v=12"></script>
+<script src="js/peixes.js?v=12"></script>
+<script src="js/gente.js?v=12"></script>
+<script src="js/pescador.js?v=12"></script>
+<script src="js/arte.js?v=12"></script>
+<script src="js/trilha.js?v=12"></script>
+<script src="js/som.js?v=12"></script>
+<script src="js/ceva.js?v=12"></script>
+<script src="js/cenas.js?v=12"></script>
+<script src="js/clipe.js?v=12"></script>
+<script src="js/equipo.js?v=12"></script>
+<script src="js/zoom.js?v=12"></script>
+<script src="js/caiaque.js?v=12"></script>
+<script src="js/molho.js?v=12"></script>
+<script src="js/jogo.js?v=12"></script>
 </body>
 </html>
