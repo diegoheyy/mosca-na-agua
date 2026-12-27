@@ -58,7 +58,7 @@ const CENAS = {
       if (S.passa(2.15)) { const b = S.frente(-.35); j.mundo.respingo(b.x, .1, b.z, 60, 3.2); j.mundo.anel(b.x, b.z, 2.6); j.som('cai'); j.treme = .7; j.fala('Foi parar dentro da água!', 'bom', 2); } if (t > 1.75 && t < 2.9) S.bracos(.5, 1.75, .28); else if (t >= 2.9 && t < 4.3) S.bracos(.42, Math.max(.75, -P.y + .1), .1); S.velA = 3.4; }
   },
   chapeu: { // rabada no chapéu
-    fim: 5, pode: S => S.px.kg < 12, passo(S, j) {
+    fim: 5, pode: (S, j) => S.px.kg < 12 && j.pescador.c.chapeu.tipo !== 'nenhum', passo(S, j) {
       S.zoom = 1.35; S.olhaY = .22; const t = S.t, c = j.pescador.chapeu, u = lim((t - 1.4) / 1, 0, 1); if (S.preso) { S.agito = 1.6; S.treme(.03); S.off.y += .16 * suave(.8, 1.35, t); S.giroZ = 1.1 * pulso(t, 1.1, 1.8); } if (S.passa(1.4)) { j.som('tapa'); j.fala('Olha o chapéu!', 'bom', 1.7); } if (t > 1.4) { c.position.y = .52 * 4 * u * (1 - u); c.position.z = -.12 * Math.sin(Math.PI * u); c.rotation.set(-TAU * u, 0, .2 * u); } if (S.passa(2.4)) j.som('pousa'); S.olhar = -.35 * pulso(t, 1.4, 2.5); if (S.passa(2.75)) S.lanca(2.1, 2.9, -.3); S.velA = 3; }
   },
   dorme: { // finge que está cansado e dispara

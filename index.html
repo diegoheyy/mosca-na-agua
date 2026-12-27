@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mosca n'Água</title>
-<meta name="claude:search" content="Jogo 3D de pesca com mosca (fly fishing) em português, com oito lagos, um rancho com vila de animais, um rio, uma foz e duas praias do Brasil e da Patagônia, incluindo pesqueiros do Paraná com ceva de ração, varas de quatro tamanhos e caiaque. O jogador anda pela margem, faz o arremesso clássico de fly com falsos arremessos, roll cast e dupla tração, escolhe a mosca e briga com 34 espécies, como truta, tucunaré, pirarucu, tilápia, dourado e tarpon. São dez personagens para escolher. Visual ilustrado de baixo polígono com água refletindo o cenário. Simulador de pescaria, pesque e solte.">
+<meta name="claude:search" content="Jogo 3D de pesca com mosca (fly fishing) em português, com oito lagos, um rancho com vila de animais, um rio, uma foz e duas praias do Brasil e da Patagônia, incluindo pesqueiros do Paraná com ceva de ração, varas de quatro tamanhos e caiaque. O jogador anda pela margem, faz o arremesso clássico de fly com falsos arremessos, roll cast e dupla tração, escolhe a mosca e briga com 34 espécies, como truta, tucunaré, pirarucu, tilápia, dourado e tarpon. São onze personagens para escolher. Visual ilustrado de baixo polígono com água refletindo o cenário. Simulador de pescaria, pesque e solte.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mosca n'Água"><meta name="theme-color" content="#0d383d">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="img/icone.png"><link rel="apple-touch-icon" href="img/icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=13">
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
 <body>
 <canvas id="tela" aria-label="Cenário do jogo"></canvas>
@@ -29,13 +29,13 @@
 </main>
 
 <div id="hud" hidden>
-  <div id="cine" aria-hidden="true"><i></i></div>
+  <div id="cine" aria-hidden="true"></div>
   <div id="lugar"><b id="nomeLugar"></b><span id="regiao"></span></div>
   <button id="bPausa" class="bt claro" aria-label="Pausar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
   <div id="fala" role="status" aria-live="polite"></div>
   <div id="mira" aria-hidden="true"><b></b><span></span></div>
   <div id="batida"><b id="batidaTxt"></b><kbd id="batidaTecla"></kbd></div>
-  <div id="arvore" hidden>Árvore atrás: <span class="so-mouse"><kbd>R</kbd></span> roll cast</div>
+  <div id="arvore" hidden>Árvore atrás: <span class="so-mouse"><kbd>R</kbd> roll cast</span><span class="so-toque">use o botão Roll</span></div>
   <div id="foco" aria-hidden="true"><i></i><u></u><span></span></div>
   <div id="relogio" aria-hidden="true">
     <svg viewBox="0 0 200 116"><path class="tr" d="M35.7 50A84 84 0 0 1 164.3 50"/><path class="zf" d="M35.7 50A84 84 0 0 1 52 35"/><path class="zt" d="M148 35A84 84 0 0 1 164.3 50"/><text x="17" y="66">10h</text><text x="183" y="66">2h</text><g id="agulha"><path d="M100 104V34" /></g><circle class="eixo" cx="100" cy="104" r="7"/><circle id="bolinha" cx="35.7" cy="50" r="8"/></svg>
@@ -47,7 +47,7 @@
   <div id="metros"></div>
   <div id="dica"></div>
   <button id="tCai" class="bt" hidden><kbd class="so-mouse">B</kbd><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 14c5 5 15 5 20 0-6 1.500-14 1.500-20 0zM6 5l12 7M4.500 3.800l3 2.400M16.500 10.800l3 2.400" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Entrar no caiaque</span></button>
-  <div id="ctoque"><div id="manche" aria-label="Manche"><i></i></div><div class="bs"><button id="tRun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500v.1M8 21l3-6-3-3 4-5 3 3h4M11 15l4 2v4M5 10l3-3h4"/></svg><span>Correr</span></button><button id="tCev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-2 9H6zM8 7v.1M12 4v.1M16 7v.1"/></svg><span>Cevar</span></button><button id="tCor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-12 13-12 16-3M19.5 8v6.500h-6.300"/></svg><span>Corrigir</span></button><button id="tRol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h9a7 7 0 1 0-7-7c0 4 4 6 7 3"/></svg><span id="tRolT">Roll</span></button><button id="tPux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M6 11.500l6 6 6-6M6 21h12"/></svg><span id="tPuxT">Puxar</span></button><button id="tArr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 14 8M14 8c2-6 8-5 7-1-.8 3.300-6 3-10 2.500"/></svg><span id="tArrT">Arremessar</span></button></div></div>
+  <div id="ctoque"><div id="manche" aria-label="Manche"><i></i></div><div class="bs"><button id="tRun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500v.1M8 21l3-6-3-3 4-5 3 3h4M11 15l4 2v4M5 10l3-3h4"/></svg><span>Correr</span></button><button id="tCev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-2 9H6zM8 7v.1M12 4v.1M16 7v.1"/></svg><span>Cevar</span></button><button id="tCor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-12 13-12 16-3M19.5 8v6.500h-6.300"/></svg><span>Corrigir</span></button><button id="tRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 8.500a8 8 0 1 1-1.500 5M4.500 3.500v5.500H10"/></svg><span>Recolher<br>tudo</span></button><button id="tRol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h9a7 7 0 1 0-7-7c0 4 4 6 7 3"/></svg><span id="tRolT">Roll</span></button><button id="tPux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M6 11.500l6 6 6-6M6 21h12"/></svg><span id="tPuxT">Puxar</span></button><button id="tArr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 14 8M14 8c2-6 8-5 7-1-.8 3.300-6 3-10 2.500"/></svg><span id="tArrT">Arremessar</span></button></div></div>
 </div>
 
 <section id="foto" hidden aria-labelledby="fNome">
@@ -65,7 +65,7 @@
   <div class="aula">
     <ol>
       <li><b>Leve atrás e segure.</b> Segure <span class="so-mouse">o clique</span><span class="so-toque">o botão Arremessar</span>. A vara para às 2 horas e a linha abre nas suas costas.</li>
-      <li><b>Olhe o relógio da vara.</b> A bolinha corre até a faixa acesa enquanto o laço estica. Quanto mais linha fora, mais demora.</li>
+      <li><b>Olhe o relógio da vara.</b> A bolinha corre até a faixa acesa enquanto o laço estica. Quanto mais linha fora, mais demora. Acertou a hora: a outra mão puxa a linha sozinha e ela vai mais longe.</li>
       <li><b>Bolinha na faixa: solte.</b> A vara para às 10 horas e o laço desenrola sobre a água.</li>
       <li><b>Repita ou pouse.</b> Segure de novo quando a linha abrir à frente e ganhe metros a cada falso arremesso. Não segure: a linha atira para longe e pousa.</li>
     </ol>
@@ -74,7 +74,8 @@
       <dl class="teclas so-toque">
         <div><dt><kbd>Esquerda</kbd></dt><dd>toque e deslize para andar; no arremesso, muda a direção</dd></div>
         <div><dt><kbd>Direita</kbd></dt><dd>deslize no cenário para girar a câmera e mirar</dd></div>
-        <div><dt><kbd>Puxar</kbd></dt><dd>puxada de linha (strip); no arremesso, dupla tração</dd></div>
+        <div><dt><kbd>Puxar</kbd></dt><dd>toque trabalha a isca; segurar recolhe a linha</dd></div>
+        <div><dt><kbd>Recolher tudo</kbd></dt><dd>traz a linha inteira de uma vez, para arremessar de novo</dd></div>
         <div><dt><kbd>Roll</kbd></dt><dd>roll cast, para fugir das árvores: segure até o anel fechar no alvo e solte</dd></div>
         <div><dt><kbd>Corrigir</kbd></dt><dd>acende quando o vento arrasta a mosca: a vara vira a barriga da linha contra ele</dd></div>
         <div><dt><kbd>Cevar</kbd></dt><dd>joga ração na água (só nos pesqueiros)</dd></div>
@@ -84,12 +85,12 @@
       <dl class="teclas so-mouse">
         <div><dt><kbd>W A S D</kbd></dt><dd>andar e entrar na água; <kbd>Shift</kbd> corre</dd></div>
         <div><dt><kbd>Mouse</kbd></dt><dd>mira; botão direito arrastado gira a câmera</dd></div>
-        <div><dt><kbd>Espaço</kbd></dt><dd>puxada de linha (strip); no arremesso, dupla tração</dd></div>
+        <div><dt><kbd>Espaço</kbd></dt><dd>toque trabalha a isca; segurar recolhe a linha</dd></div>
         <div><dt><kbd>R</kbd></dt><dd>roll cast: segure até a barriga da linha formar atrás e solte</dd></div>
         <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>corrigir a linha (mending) para a esquerda ou a direita, contra o vento</dd></div>
         <div><dt><kbd>G</kbd> <kbd>B</kbd></dt><dd>jogar ração (nos pesqueiros); subir e descer do caiaque</dd></div>
         <div><dt><kbd>V</kbd></dt><dd>óculos polarizados, para ver os peixes</dd></div>
-        <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>vara e iscas; recolher tudo</dd></div>
+        <div><dt><kbd>F</kbd> <kbd>C</kbd></dt><dd>vara e iscas; recolher a linha toda de uma vez</dd></div>
       </dl>
       </details>
       <details name="aj"><summary>Pesca no visual</summary>
@@ -115,32 +116,32 @@
   <div class="op"><button id="bMenu" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c5-6 7-9 7-12a7 7 0 1 0-14 0c0 3 2 6 7 12zM12 9v.1"/></svg><span><b>Trocar de lugar</b></span></button><button id="bAjuda" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span><b>Como jogar</b></span></button><button id="bAjustes2" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg><span><b>Ajustes</b></span></button><button id="bSair" class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span><b>Menu inicial</b></span></button><button id="bCont" class="bt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Continuar</button></div></div></section>
 <section id="pLugares" class="painel" hidden aria-label="Onde pescar"><header><h2>Onde pescar</h2><button class="fecha bt claro">Voltar</button></header><div class="lg"><div id="lugares"></div><aside id="lgDet" aria-live="polite"></aside></div></section>
 <section id="pAjustes" class="painel menor" hidden aria-label="Ajustes"><header><h2>Ajustes</h2><button class="fecha bt claro">Voltar</button></header>
-  <div class="ops"><button id="cSom" class="ch"><span><b>Som</b><small>Água, vara e peixes</small></span></button><button id="cMus" class="ch"><span><b>Música</b><small>Rock nas brigas</small></span></button><button id="cZoo" class="ch"><span><b>Zoom na isca</b><small>Chega perto quando o peixe vem</small></span></button><button id="cCli" class="ch"><span><b>Câmera de clipe</b><small>Cortes de cinema na briga</small></span></button><button id="cLev" class="ch"><span><b>Gráficos leves</b><small>Ligue se o jogo travar</small></span></button><button id="cTela" class="ch" hidden><span><b>Tela cheia</b><small>Esconde a barra do navegador</small></span></button></div></section>
+  <div class="ops"><button id="cSom" class="ch"><span><b>Som</b><small>Água, vara e peixes</small></span></button><button id="cMus" class="ch"><span><b>Música</b><small>Rock nas brigas</small></span></button><button id="cZoo" class="ch"><span><b>Zoom na isca</b><small>Chega perto quando o peixe vem</small></span></button><button id="cLev" class="ch"><span><b>Gráficos leves</b><small>Ligue se o jogo travar</small></span></button><button id="cTela" class="ch" hidden><span><b>Tela cheia</b><small>Esconde a barra do navegador</small></span></button></div></section>
 
 <div id="carrega"><b>Mosca n'Água</b><span id="carregaTxt">Montando a margem</span></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/dados.js?v=13"></script>
-<script src="js/mundo.js?v=13"></script>
-<script src="js/ponte.js?v=13"></script>
-<script src="js/foz.js?v=13"></script>
-<script src="js/rancho.js?v=13"></script>
-<script src="js/borda.js?v=13"></script>
-<script src="js/bichos.js?v=13"></script>
-<script src="js/figurantes.js?v=13"></script>
-<script src="js/peixes.js?v=13"></script>
-<script src="js/gente.js?v=13"></script>
-<script src="js/pescador.js?v=13"></script>
-<script src="js/arte.js?v=13"></script>
-<script src="js/trilha.js?v=13"></script>
-<script src="js/som.js?v=13"></script>
-<script src="js/ceva.js?v=13"></script>
-<script src="js/cenas.js?v=13"></script>
-<script src="js/clipe.js?v=13"></script>
-<script src="js/equipo.js?v=13"></script>
-<script src="js/zoom.js?v=13"></script>
-<script src="js/caiaque.js?v=13"></script>
-<script src="js/corpo.js?v=13"></script>
-<script src="js/jogo.js?v=13"></script>
+<script src="js/dados.js?v=14"></script>
+<script src="js/mundo.js?v=14"></script>
+<script src="js/ponte.js?v=14"></script>
+<script src="js/foz.js?v=14"></script>
+<script src="js/rancho.js?v=14"></script>
+<script src="js/borda.js?v=14"></script>
+<script src="js/bichos.js?v=14"></script>
+<script src="js/figurantes.js?v=14"></script>
+<script src="js/peixes.js?v=14"></script>
+<script src="js/gente.js?v=14"></script>
+<script src="js/pescador.js?v=14"></script>
+<script src="js/arte.js?v=14"></script>
+<script src="js/trilha.js?v=14"></script>
+<script src="js/som.js?v=14"></script>
+<script src="js/ceva.js?v=14"></script>
+<script src="js/cenas.js?v=14"></script>
+<script src="js/clipe.js?v=14"></script>
+<script src="js/equipo.js?v=14"></script>
+<script src="js/zoom.js?v=14"></script>
+<script src="js/caiaque.js?v=14"></script>
+<script src="js/corpo.js?v=14"></script>
+<script src="js/jogo.js?v=14"></script>
 </body>
 </html>
