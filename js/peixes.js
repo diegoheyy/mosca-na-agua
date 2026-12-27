@@ -174,7 +174,7 @@ function modeloPeixe(id) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*mix(.1,.2,eFin);')
       .replace('#include <opaque_fragment>', `float nv=abs(dot(normalize(vViewPosition),normal));vec3 iris=mix(vec3(.5),.5+.5*cos(6.283*(nv*1.15+vec3(.02,.36,.7))),uI);float bri=1.-max(eOlho,eFin*.7);outgoingLight+=(diffuseColor.rgb*.8+.04)*iris*uB*.42*smoothstep(1.,.35,nv)*bri;
       float ceu=dot(reflect(-normalize(vViewPosition),normal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz);outgoingLight+=(diffuseColor.rgb*.7+.1)*uMe*bri*(smoothstep(-.1,.7,ceu)*.62-smoothstep(.1,-.7,ceu)*.12);
-      if(uS>0.)outgoingLight=mix(outgoingLight,uW,min(.86,1.-exp(min(vAg,0.)*uK.y)));\n#include <opaque_fragment>`); }; // brilho molhado nas bordas; espelho e furta-cor só em quem tem
+      if(uS>0.)outgoingLight=mix(outgoingLight,uW,min(.86,1.-exp(min(vAg,0.)*uK.y)));` + contraluz('eFin*2.', '.5')); }; // brilho molhado nas bordas; espelho e furta-cor só em quem tem
   m.customProgramCacheKey = () => 'peixe';
   const corpo = new THREE.Mesh(geoPeixe(id), m); corpo.castShadow = true; G.add(corpo);
   G.userData = { un, corpo, mats: [m], libera() { m.dispose(); this.vu?.material.dispose(); this.so?.material.dispose(); } };
@@ -186,12 +186,12 @@ const sombraGeo = new THREE.PlaneGeometry(1, 1); sombraGeo.rotateX(-Math.PI / 2)
 function vultoPeixe(G, id, mundo) {
   const ud = G.userData, un = ud.un, L = mundo.L; un.uW.value.copy(COR(L.agua.funda)).lerp(COR(L.agua.rasa), .35).multiplyScalar(.8); un.uK.value.set(L.agua.onda, .9 + L.agua.turva * .6, 0); un.uF = { value: 1 }; un.uV = { value: 1 };
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...un, map: { value: pele(id) }, uT: mundo.U.uT, uO: { value: L.agua.onda }, esc: { value: COR(L.agua.funda).multiplyScalar(.42) }, pol: mundo.uA.pol },
-    vertexShader: `uniform float uN,uA,uC,uT,uO;uniform vec4 uQ;varying vec2 vU;varying float vP,vD,vG;
-      ${DOBRA}void main(){vec3 w=(modelMatrix*vec4(dobra(position),1.)).xyz;vU=uv;vP=w.y;
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...un, map: { value: pele(id) }, uT: mundo.U.uT, uO: { value: L.agua.onda }, esc: { value: COR(L.agua.funda).multiplyScalar(.42) }, uNo: mundo.uA.uN, pol: mundo.uA.pol },
+    vertexShader: `uniform float uN,uA,uC,uT,uO;uniform vec4 uQ;varying vec2 vU,vX;varying float vP,vD,vG;
+      ${DOBRA}void main(){vec3 w=(modelMatrix*vec4(dobra(position),1.)).xyz;vU=uv;vP=w.y;vX=w.xz;
       w.x+=sin(w.z*5.+uT*2.3)*.014*(1.+uO*8.);w.z+=sin(w.x*4.3-uT*1.9)*.014*(1.+uO*8.);vec3 c=cameraPosition-w;float H=.03+uO*1.7,k=clamp((H-w.y)/max(.05,c.y),0.,.97);w+=c*k;vD=distance(cameraPosition,w);vG=normalize(c).y;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader: `uniform sampler2D map;uniform float uF,uV,pol;uniform vec3 esc;varying vec2 vU;varying float vP,vD,vG;
-      void main(){if(vP>.02||(vU.y>.315&&!gl_FrontFacing))discard;vec3 c=mix(esc,texture2D(map,vU).rgb*vec3(.5,.62,.6),.34*exp(vP*.7));
+    fragmentShader: `uniform sampler2D map,uNo;uniform float uF,uV,pol,uT;uniform vec3 esc;varying vec2 vU,vX;varying float vP,vD,vG;${GLSL_CAUSTICA}
+      void main(){if(vP>.02||(vU.y>.315&&!gl_FrontFacing))discard;vec3 c=mix(esc,texture2D(map,vU).rgb*vec3(.5,.62,.6),.34*exp(vP*.7));c*=1.+2.2*caustica(uNo,vX,uT)*exp(vP*1.1);
       float a=.74*exp(vP*${(.4 + L.agua.turva * .7).toFixed(2)})*mix(.42,1.,smoothstep(.04,.24,vG+pol*.1))*(1.-smoothstep(26.,44.,vD));gl_FragColor=vec4(c,a*uF*uV);}`,
   });
   const v = ud.vu = new THREE.Mesh(geoPeixe(id, true), m); v.renderOrder = 3; v.layers.set(SEM_REFLEXO); G.add(v);

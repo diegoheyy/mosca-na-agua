@@ -34,7 +34,7 @@ class Pescador {
     this.pe = [-1, 1].map(s => ({ s, m: membro(.43 - (c.baixa || 0) / 2, .43 - (c.baixa || 0) / 2, m => fazPerna(m, c, s), .1), f: faz(g, (m, b) => fazBota(rb ? b : m, c, s)).find(k => k), q: V3() })); this.pisca = 2; this.eQ = new THREE.Quaternion(); this.mx = new THREE.Matrix4();
   }
   /* luz de contorno: a borda da figura pega um pouco da luz do céu e se destaca do mato */
-  pano(m) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(.55*pow(1.-saturate(abs(dot(normalize(vViewPosition),normal))),2.6));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'gente'; this.lixo.push(m); if (m.map) this.lixo.push(m.map); return m; }
+  pano(m) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(.42*pow(1.-saturate(abs(dot(normalize(vViewPosition),normal))),2.6));' + contraluz('0.', '1.')); }; m.customProgramCacheKey = () => 'gente'; this.lixo.push(m); if (m.map) this.lixo.push(m.map); return m; }
   /* mão presa ao antebraço. eixo: cabo que ela segura; sem eixo, mão aberta */
   poeMao(o, p, cot, eixo, s) {
     const f = p.clone().sub(cot).normalize(), y = V3(), z = V3(), x = V3(); if (eixo) { y.copy(eixo); z.copy(f).addScaledVector(V3(-s * .55, -.12, .1), 1).addScaledVector(y, -y.dot(z)).normalize(); o.position.copy(p); }

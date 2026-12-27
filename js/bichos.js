@@ -67,8 +67,7 @@ class Massa {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC2;varying float vMk;varying vec3 vO;varying vec3 vNo;uniform sampler2D uG;')
         .replace('#include <color_fragment>', `vec3 an=abs(vNo);vec2 qg=an.x>max(an.y,an.z)?vO.zy:an.y>an.z?vO.zx:vO.yx;float gr=texture2D(uG,qg*vec2(${f[0].toFixed(1)},${f[1].toFixed(1)})).r-.5;float mm=vMk>2.?vMk-4.:vMk+gr*${f[3]};float lm=max(fwidth(vMk),.004);
         diffuseColor.rgb*=mix(vC2,vColor,smoothstep(-lm,lm,mm));if(vMk<2.)diffuseColor.rgb*=1.+gr*${f[2] * 2};`)
-        .replace('#include <opaque_fragment>', `vec3 nv=normalize(normal);float bo=1.-saturate(dot(nv,normalize(vViewPosition)));outgoingLight+=diffuseColor.rgb*bo*bo*bo*.45;if(vMk>2.)outgoingLight+=vec3(1.4)*smoothstep(${pelo ? '.93,.97' : '.972,.985'},dot(nv,normalize(vec3(-.25,.5,.75))));
-        #include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `vec3 nv=normalize(normal);float bo=1.-saturate(dot(nv,normalize(vViewPosition)));outgoingLight+=diffuseColor.rgb*bo*bo*bo*.45;if(vMk>2.)outgoingLight+=vec3(1.4)*smoothstep(${pelo ? '.93,.97' : '.972,.985'},dot(nv,normalize(vec3(-.25,.5,.75))));` + contraluz('0.', '1.'));
     }; m.customProgramCacheKey = () => 'ser' + pelo; return m;
   }
 }

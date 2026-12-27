@@ -72,5 +72,6 @@ Object.assign(FLORA, {
   brenha(r, cor = '#4f7a38') { // mato alto e emaranhado, da cintura até acima da cabeça
     const G = new Geo(), c2 = COR(cor).lerp(COR('#c9cf6a'), .2), c3 = COR(cor).multiplyScalar(.7); [[-1.55, .95, .1, 1.55], [1.5, 1.05, -.25, 1.6], [0, .8, .75, 1.45], [.1, 2.15, -.15, 1.7]].forEach(([x, y, z, s], i) => tufo(G, x + (r() - .5) * .4, y, z + (r() - .5) * .4, s * (.95 + r() * .2), s * .92, s * .95, i === 1 ? c2 : i === 2 ? c3 : cor, i * 5 + r() * 9, { det: 1, sway: .4, am: .4 })); return G.fim();
   },
-  recife(r) { const G = new Geo(), a = COR('#7d6f5c'), e = COR('#3f3a34'), v = COR('#6d7a48'); G.add(amassa(icoN(1, 1), .5, 1.2, r() * 60), M4(0, .12, 0, 0, r() * 6, 0, 1.3, .5, 1.05), (p, n) => a.clone().multiplyScalar(.7 + .45 * suave(-.4, 1, n.y)).lerp(v, suave(.7, 1, n.y) * .4).lerp(e, 1 - suave(.02, .3, p.y)), { chato: 1 }); return G.fim(); },
+  recife(r) { const G = new Geo(), a = COR('#7d6f5c'), e = COR('#3f3a34'), v = COR('#6d7a48'); G.add(amassa(icoN(1, 1), .5, 1.2, r() * 60), M4(0, .12, 0, 0, r() * 6, 0, 1.3, .5, 1.05), (p, n) => a.clone().multiplyScalar(.7 + .45 * suave(-.4, 1, n.y)).lerp(v, suave(.7, 1, n.y) * .4).lerp(e, 1 - suave(.02, .3, p.y)), { chato: 1, folha: .1 }); return G.fim(); },
 });
+FLORA.brenha = comLonge(FLORA.brenha);

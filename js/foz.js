@@ -136,7 +136,7 @@ class Foz {
     troca('mix(ceuC,texture2D', 'mix(ceuEm(-V,.12+.5*V.y+n.y*.3),texture2D');
     troca('es=clamp(es,0.,1.);', `{float ab=smoothstep(-52.,-84.,p.y)*smoothstep(-150.,-100.,-D);float ph=s*.3-uT*.62+(a.z-.5)*5.+p.x*.05;es+=ab*smoothstep(.72,1.,sin(ph))*smoothstep(-62.,-24.,s)*smoothstep(.4,.6,nz)*.9;
       float bx=abs(p.y+102.+sin(p.x*.06)*7.);es+=smoothstep(7.,1.,bx)*smoothstep(-46.,-20.,p.x)*smoothstep(34.,12.,p.x)*smoothstep(.46,.62,nz)*.7;}es=clamp(es,0.,1.);`);
-    troca('col=mix(col,ne,fg)', 'col=mix(col,ceuEm(-V,.0104)*mix(vec3(.62,.74,.92),vec3(.86,.84,.84),smoothstep(-.2,.75,dot(normalize(V.xz),-normalize(S.xz)))),fg)');
+    troca('col=mix(col,nS,fg)', 'col=mix(col,ceuEm(-V,.0104)*mix(vec3(.62,.74,.92),vec3(.86,.84,.84),smoothstep(-.2,.75,dot(normalize(V.xz),-normalize(S.xz)))),fg)');
   }
   chao(m) { // grama aparada e areia: grão fino por cima do relevo
     const antes = m.onBeforeCompile; m.onBeforeCompile = s => { antes(s); s.fragmentShader = s.fragmentShader.replace('if(vW.y<.03)', `float g0=texture2D(uN,vW.xz*.037).z,g3=texture2D(uN,mat2(.83,.56,-.56,.83)*vW.xz*.93+g0*.6).z-.5,g4=texture2D(uN,mat2(.42,-.91,.91,.42)*vW.xz*3.7+g0*1.7).z-.5,ld=length(vViewPosition),gv=smoothstep(.0,.06,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)*.98);
