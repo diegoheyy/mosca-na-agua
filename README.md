@@ -46,4 +46,4 @@ Também funciona sem internet (com fontes do sistema): baixe a pasta e abra o `i
 
 No celular, jogue deitado: polegar esquerdo anda (o manche nasce onde você tocar) e o direito arremessa, puxa e recolhe.
 
-Feito com [Three.js](https://threejs.org) (licença MIT), incluído em `lib/`.
+Feito com [Three.js](https://threejs.org) (licença MIT), incluído em `lib/`. Passaguá, vara, carretilha e caiaque foram modelados com o [Sculta](https://github.com/wrong-nebula/sculta).
